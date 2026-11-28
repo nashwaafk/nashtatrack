@@ -3,9 +3,12 @@
 @php
     $s = (string) $status;
     $tone = match (true) {
+        // Oranye: data yang sudah dikoreksi
+        $s === 'Terkoreksi' => 'bg-orange-50 text-orange-600',
+
         str_starts_with($s, 'Terlambat'), str_starts_with($s, 'Lewat'),
         in_array($s, ['Revisi', 'Ditolak', 'Perlu koreksi', 'Nonaktif', 'Habis', 'Melebihi anggaran']) => 'bg-red-50 text-red-600',
-        in_array($s, ['Terverifikasi', 'Disetujui', 'Hadir', 'Terkoreksi', 'Aktif', 'Aman', 'Tepat waktu', 'Selesai']) => 'bg-emerald-50 text-emerald-700',
+        in_array($s, ['Terverifikasi', 'Disetujui', 'Hadir', 'Aktif', 'Aman', 'Tepat waktu', 'Selesai']) => 'bg-emerald-50 text-emerald-700',
         in_array($s, ['Menunggu Verifikasi', 'Menunggu', 'Belum absen', 'Diajukan', 'Menipis', 'Mendekati tenggat']) => 'bg-amber-50 text-amber-700',
         default => 'bg-teal-50 text-teal-700',
     };

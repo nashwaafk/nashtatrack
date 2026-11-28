@@ -16,6 +16,28 @@
     @media (prefers-reduced-motion: reduce) { .nt-pin-pulse { animation: none; } .nt-map-panel { transition: none; } }
 </style>
 
+@php
+    // Ubah isi kolom location menjadi [nama tempat, keterangan, link peta]
+    $placeOf = function (?string $loc) {
+        if (! $loc) return ['—', null, null];
+
+        // Hasil check-in GPS: "-6.1707, 106.8377"
+        if (preg_match('/^\s*(-?\d+(\.\d+)?)\s*,\s*(-?\d+(\.\d+)?)\s*$/', $loc, $m)) {
+            $lat = (float) $m[1]; $lng = (float) $m[3];
+            $isDemo = abs($lat + 6.1707) < 0.001 && abs($lng - 106.8377) < 0.001;
+            return [
+                $isDemo ? 'Kementerian Keuangan RI' : 'Titik GPS',
+                $isDemo ? 'Lokasi simulasi · '.$loc : $loc,
+                "https://www.google.com/maps?q={$lat},{$lng}",
+            ];
+        }
+
+        // Data dummy: "Nama tempat · Area"
+        $parts = array_map('trim', explode('·', $loc, 2));
+        return [$parts[0], $parts[1] ?? null, null];
+    };
+@endphp
+
 <div class="grid gap-5 xl:grid-cols-2">
     <div class="card">
         <div class="flex items-center justify-between">
@@ -47,7 +69,6 @@
                         <div class="relative">
                             <img src="{{ asset('images/peta-simulasi.png') }}" alt="Peta lokasi simulasi"
                                  class="block h-56 w-full object-cover">
-                            {{-- Denyut di titik lokasi pada peta --}}
                             <span class="nt-pin-pulse" style="left: 43.7%; top: 47%;"></span>
                             <span class="absolute top-3 left-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-extrabold tracking-wide text-teal-700 shadow">
                                 📍 LOKASI SIMULASI
@@ -81,17 +102,35 @@
         <h2 class="card-title mb-3">Riwayat 10 hari terakhir</h2>
         <div class="overflow-x-auto">
             <table class="table">
-                <thead><tr><th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead>
+                <thead><tr><th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Lokasi</th><th>Status</th></tr></thead>
                 <tbody>
                 @forelse ($history as $a)
+                    @php [$place, $area, $mapUrl] = $placeOf($a->location); @endphp
                     <tr>
-                        <td>{{ tgl($a->date) }}</td>
+                        <td class="whitespace-nowrap">{{ tgl($a->date) }}</td>
                         <td>{{ \App\Models\Attendance::hm($a->check_in) }}</td>
                         <td>{{ \App\Models\Attendance::hm($a->check_out) }}</td>
+                        <td class="min-w-[11rem]">
+                            <div class="flex items-start gap-1.5">
+                                <svg class="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-teal" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>
+                                </svg>
+                                <div class="leading-tight">
+                                    @if ($mapUrl)
+                                        <a href="{{ $mapUrl }}" target="_blank" rel="noopener" class="font-semibold text-brand-navy hover:text-brand-teal hover:underline">{{ $place }}</a>
+                                    @else
+                                        <span class="font-semibold text-brand-navy">{{ $place }}</span>
+                                    @endif
+                                    @if ($area)
+                                        <span class="block text-[11px] text-brand-muted">{{ $area }}</span>
+                                    @endif
+                                </div>
+                            </div>
+                        </td>
                         <td><x-pill :status="$a->status" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="py-6 text-center">Belum ada riwayat.</td></tr>
+                    <tr><td colspan="5" class="py-6 text-center">Belum ada riwayat.</td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -111,7 +150,6 @@
         const lat = document.getElementById('latitude'), lng = document.getElementById('longitude');
         const DEMO = { lat: -6.1707, lng: 106.8377 };   // sesuai titik pada gambar peta
 
-        // Centang → peta muncul; hapus centang → peta tertutup
         demo.addEventListener('change', () => {
             const on = demo.checked;
             map.classList.toggle('is-open', on);
@@ -123,7 +161,7 @@
         });
 
         form.addEventListener('submit', e => {
-            if (lat.value) return;                         // lokasi sudah terisi → kirim
+            if (lat.value) return;
             e.preventDefault();
             if (demo.checked) {
                 lat.value = DEMO.lat; lng.value = DEMO.lng; form.submit(); return;
