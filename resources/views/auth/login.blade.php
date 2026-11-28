@@ -68,6 +68,21 @@
             to   { opacity: 1; transform: translateY(0) scale(1); }
         }
 
+        /* ================= TOMBOL MATA (lihat / sembunyikan kata sandi) ================= */
+        .nt-eye {
+            position: absolute; top: 50%; right: .6rem; transform: translateY(-50%);
+            display: grid; place-items: center; width: 2.4rem; height: 2.4rem;
+            border-radius: .75rem; color: #71839c; background: transparent;
+            transition: color .2s, background .2s;
+        }
+        .nt-eye:hover { color: #00bdb9; background: rgba(0,189,185,.10); }
+        .nt-eye:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0,189,185,.25); }
+        .nt-eye svg { width: 1.25rem; height: 1.25rem; }
+        .nt-eye .is-hidden { display: none; }
+        /* Sembunyikan tombol mata bawaan browser (Edge) agar hanya ada 1 mata */
+        #password::-ms-reveal,
+        #password::-ms-clear { display: none; }
+
         /* ================= ANIMASI SAAT HALAMAN DIBUKA / DI-REFRESH ================= */
         .nt-bubbles-in { animation: nt-bubbles-in 1.4s ease-out both; }
         @keyframes nt-bubbles-in {
@@ -213,9 +228,23 @@
                 </label>
             </div>
             <div class="relative">
-                <input class="nt-glass w-full rounded-2xl py-[clamp(.5rem,1.6vh,.95rem)] pr-28 pl-[clamp(.9rem,2vh,1.2rem)] text-[clamp(.85rem,2.1vh,1rem)] text-brand-ink"
+                <input class="nt-glass w-full rounded-2xl py-[clamp(.5rem,1.6vh,.95rem)] pr-14 pl-[clamp(.9rem,2vh,1.2rem)] text-[clamp(.85rem,2.1vh,1rem)] text-brand-ink"
                        id="password" type="password" name="password" autocomplete="current-password" required>
-                <button type="button" id="toggle-password" class="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg bg-white/80 px-3 py-1 text-[clamp(.72rem,1.8vh,.85rem)] font-bold text-brand-navy">Lihat</button>
+                {{-- Tombol mata: default tertutup (kata sandi tersembunyi), klik → terbuka (kata sandi terlihat) --}}
+                <button type="button" id="toggle-password" class="nt-eye" aria-label="Lihat kata sandi" title="Lihat kata sandi">
+                    {{-- mata tertutup (default) --}}
+                    <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94"/>
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/>
+                        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                        <path d="M2 2l20 20"/>
+                    </svg>
+                    {{-- mata terbuka --}}
+                    <svg class="eye-open is-hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                </button>
             </div>
             @error('password') <p class="error">{{ $message }}</p> @enderror
 
@@ -237,12 +266,18 @@
         document.getElementById('email').value = demoEmails[radio.value];
     }));
 
-    // Tombol Lihat / Sembunyikan kata sandi
+    // Tombol mata: tertutup = kata sandi tersembunyi, terbuka = kata sandi terlihat
     const pwd = document.getElementById('password');
-    document.getElementById('toggle-password').addEventListener('click', e => {
+    const eyeBtn = document.getElementById('toggle-password');
+    eyeBtn.addEventListener('click', () => {
         const show = pwd.type === 'password';
         pwd.type = show ? 'text' : 'password';
-        e.target.textContent = show ? 'Sembunyikan' : 'Lihat';
+        eyeBtn.querySelector('.eye-open').classList.toggle('is-hidden', !show);
+        eyeBtn.querySelector('.eye-closed').classList.toggle('is-hidden', show);
+        const label = show ? 'Sembunyikan kata sandi' : 'Lihat kata sandi';
+        eyeBtn.setAttribute('aria-label', label);
+        eyeBtn.title = label;
+        pwd.focus();
     });
 
     // Animasi tombol saat login diproses: spinner + cegah klik dua kali
