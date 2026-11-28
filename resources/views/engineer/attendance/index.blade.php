@@ -2,7 +2,7 @@
 @section('title', 'Absensi')
 
 @section('content')
-<x-page-header title="Absensi" subtitle="Check-in dan check-out dengan lokasi perangkat." />
+<x-page-header title="Absensi" subtitle="" />
 
 {{-- Animasi panel peta & titik lokasi (CSS biasa, tidak perlu npm run build) --}}
 <style>
