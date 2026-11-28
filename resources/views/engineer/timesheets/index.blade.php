@@ -28,31 +28,46 @@
 
         <div class="overflow-x-auto">
             <table class="table">
-                <thead><tr><th>No.</th><th>Tanggal</th><th>Baris</th><th>Total jam</th><th>Status</th><th>Aksi</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>Tanggal</th>
+                        <th>Baris</th>
+                        <th>Total jam</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-center">Aksi</th>
+                    </tr>
+                </thead>
                 <tbody>
                 @forelse ($timesheets as $ts)
                     <tr>
                         <td class="font-bold">{{ $ts->number }}</td>
-                        <td>{{ tgl($ts->work_date) }}</td>
+                        <td class="whitespace-nowrap">{{ tgl($ts->work_date) }}</td>
                         <td>{{ $ts->lines->count() }} tugas</td>
                         <td class="font-bold">{{ jam($ts->totalHours()) }}</td>
-                        <td>
+
+                        {{-- Status: di tengah, catatan penolakan di bawahnya --}}
+                        <td class="text-center">
                             <x-pill :status="$ts->status" />
                             @if ($ts->status === 'Ditolak' && $ts->review_note)
-                                <p class="mt-1 text-xs text-red-600">{{ $ts->review_note }}</p>
+                                <p class="mx-auto mt-1.5 max-w-[14rem] text-xs leading-snug text-red-600">{{ $ts->review_note }}</p>
                             @endif
                         </td>
-                        <td class="space-x-1 whitespace-nowrap">
-                            <a href="{{ route('engineer.timesheets.show', $ts) }}" class="btn btn-soft btn-sm">Detail</a>
-                            @if ($ts->isEditable())
-                                <a href="{{ route('engineer.timesheets.edit', $ts) }}" class="btn btn-outline btn-sm">{{ $ts->status === 'Ditolak' ? 'Perbaiki' : 'Ubah' }}</a>
-                            @endif
-                            @if ($ts->status === 'Draft')
-                                <form method="POST" action="{{ route('engineer.timesheets.destroy', $ts) }}" class="inline" onsubmit="return confirm('Hapus draft {{ $ts->number }}?')">
-                                    @csrf @method('DELETE')
-                                    <button class="btn btn-danger btn-sm">Hapus</button>
-                                </form>
-                            @endif
+
+                        {{-- Aksi: tombol berjajar di tengah --}}
+                        <td>
+                            <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                <a href="{{ route('engineer.timesheets.show', $ts) }}" class="btn btn-soft btn-sm">Detail</a>
+                                @if ($ts->isEditable())
+                                    <a href="{{ route('engineer.timesheets.edit', $ts) }}" class="btn btn-outline btn-sm">{{ $ts->status === 'Ditolak' ? 'Perbaiki' : 'Ubah' }}</a>
+                                @endif
+                                @if ($ts->status === 'Draft')
+                                    <form method="POST" action="{{ route('engineer.timesheets.destroy', $ts) }}" class="m-0" onsubmit="return confirm('Hapus draft {{ $ts->number }}?')">
+                                        @csrf @method('DELETE')
+                                        <button class="btn btn-danger btn-sm">Hapus</button>
+                                    </form>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                 @empty
@@ -66,12 +81,6 @@
 
     <div class="space-y-5">
         <x-capacity :hours="$weekHours" :approved="$weekApproved" :capacity="$capacity" />
-        <div class="rounded-2xl border border-teal-100 bg-teal-50 p-5 text-sm leading-relaxed text-teal-900">
-            <b>Alur status timesheet</b><br>
-            <x-pill status="Draft" /> → <x-pill status="Diajukan" /> → <x-pill status="Disetujui" />
-            atau <x-pill status="Ditolak" /> → perbaiki → ajukan ulang.
-            <p class="mt-2 text-xs">Hanya timesheet <b>Disetujui</b> yang mengurangi sisa anggaran jam proyek.</p>
-        </div>
     </div>
 </div>
 @endsection

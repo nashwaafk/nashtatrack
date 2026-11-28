@@ -9,7 +9,7 @@
     <div class="mb-3 flex items-start justify-between gap-3">
         <div>
             <h2 class="card-title">Kapasitas minggu ini</h2>
-            <p class="muted">{{ tgl(today()->startOfWeek()) }} – {{ tgl(today()->endOfWeek()) }} · otomatis dari timesheet</p>
+            <p class="muted">{{ tgl(today()->startOfWeek()) }} – {{ tgl(today()->endOfWeek()) }}</p>
         </div>
         <x-pill :status="$state" />
     </div>
