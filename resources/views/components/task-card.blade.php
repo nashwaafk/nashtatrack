@@ -1,27 +1,57 @@
 @props(['task', 'showAssignee' => false])
 
-<article class="my-3 flex flex-col gap-3 rounded-xl border border-brand-line bg-slate-50/50 p-4 sm:flex-row sm:items-center sm:justify-between">
-    <div class="min-w-0 flex-1">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex gap-1.5">
-                <x-pill :status="$task->status" />
-                @if ($task->isOverdue()) <x-pill status="Lewat tenggat" /> @endif
-            </div>
-            <span class="text-xs text-brand-muted">Tenggat {{ tgl($task->due_date) }}</span>
+@php
+    // Selisih hari dari hari ini ke tenggat (negatif = sudah lewat)
+    $due      = $task->due_date ? \Illuminate\Support\Carbon::parse($task->due_date)->startOfDay() : null;
+    $daysLeft = $due ? (int) round(now()->startOfDay()->diffInDays($due, false)) : null;
+    $overdue  = $task->isOverdue();
+
+    if ($due === null) {
+        $dueNote = 'Tanpa tenggat';  $dueTone = 'border-brand-line bg-white text-brand-muted';
+    } elseif ($overdue) {
+        $dueNote = 'Lewat ' . abs($daysLeft) . ' hari';  $dueTone = 'border-red-200 bg-red-50 text-red-600';
+    } elseif ($daysLeft === 0) {
+        $dueNote = 'Hari ini';  $dueTone = 'border-amber-200 bg-amber-50 text-amber-700';
+    } elseif ($daysLeft === 1) {
+        $dueNote = 'Besok';  $dueTone = 'border-amber-200 bg-amber-50 text-amber-700';
+    } else {
+        $dueNote = $daysLeft . ' hari lagi';  $dueTone = 'border-brand-line bg-white text-brand-navy';
+    }
+@endphp
+
+<article class="my-3 rounded-2xl border border-brand-line bg-slate-50/50 p-4 transition hover:border-sky-200 hover:bg-white hover:shadow-md sm:p-5">
+
+    {{-- Baris atas: status (kiri) · tenggat + tombol (kanan) --}}
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <x-pill :status="$task->status" />
+
+        <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold {{ $dueTone }}">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>
+                </svg>
+                {{ $due ? tgl($task->due_date) : '—' }}
+                @if ($due) <span class="opacity-60">·</span> <b>{{ $dueNote }}</b> @endif
+            </span>
+            {{ $slot }}
         </div>
-        <h3 class="mt-2 font-bold">{{ $task->name }}</h3>
-        <p class="text-xs text-brand-muted">
-            {{ $task->project->name }}
-            @if ($showAssignee) · {{ $task->assignee->name }} @endif
-            · Jam aktual <b>{{ jam($task->actualHours()) }}</b> / estimasi {{ jam($task->est_hours) }}
-        </p>
-        <div class="mt-2 flex items-center gap-3">
-            <x-bar :value="$task->progress" class="flex-1" />
-            <b class="text-sm">{{ $task->progress }}%</b>
-        </div>
-        @if ($task->issue)
-            <p class="mt-1 text-xs text-orange-700">⚠ Kendala: {{ $task->issue }}</p>
-        @endif
     </div>
-    {{ $slot }}
+
+    {{-- Judul & info --}}
+    <h3 class="mt-3 text-base font-extrabold text-brand-ink">{{ $task->name }}</h3>
+    <p class="mt-0.5 text-sm text-brand-muted">
+        {{ $task->project->name }}
+        @if ($showAssignee) · {{ $task->assignee->name }} @endif
+        · Jam aktual <b class="text-brand-navy">{{ jam($task->actualHours()) }}</b> / estimasi {{ jam($task->est_hours) }}
+    </p>
+
+    {{-- Progres: bar penuh selebar kotak --}}
+    <div class="mt-3 flex items-center gap-3">
+        <x-bar :value="$task->progress" class="min-w-0 flex-1" />
+        <b class="w-11 shrink-0 text-right text-sm text-brand-navy">{{ $task->progress }}%</b>
+    </div>
+
+    @if ($task->issue)
+        <p class="mt-3 rounded-lg bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-700">⚠ Kendala: {{ $task->issue }}</p>
+    @endif
 </article>

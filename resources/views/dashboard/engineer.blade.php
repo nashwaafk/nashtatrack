@@ -2,7 +2,7 @@
 @section('title', 'My Workday')
 
 @section('content')
-<x-page-header title="Selamat bekerja!" subtitle="My Workday — fokus pada pekerjaan dan progres hari ini.">
+<x-page-header title="Selamat bekerja!" subtitle="My Workday, fokus pada pekerjaan dan progres hari ini.">
     <x-slot:actions>
         <a href="{{ route('engineer.timesheets.create') }}" class="btn btn-primary">+ Isi timesheet hari ini</a>
     </x-slot:actions>
