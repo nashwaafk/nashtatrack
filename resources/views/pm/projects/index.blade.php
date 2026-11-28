@@ -31,6 +31,7 @@
             $b = $project->budgetInfo();
             $s = $project->scheduleInfo();
             $progress = $project->weightedProgress();
+            $duration = \Illuminate\Support\Carbon::parse($project->start_date)->diffInDays(\Illuminate\Support\Carbon::parse($project->end_date));
         @endphp
 
         <article class="rounded-2xl border border-brand-line bg-white p-5 transition hover:border-sky-200 hover:shadow-md hover:shadow-sky-900/5">
@@ -60,31 +61,20 @@
                 </div>
             </div>
 
-            {{-- ===== Baris 2: ringkasan angka (4 kotak sejajar) ===== --}}
-            <div class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <div class="rounded-xl bg-slate-50 px-4 py-3">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">Periode</p>
-                    <p class="mt-0.5 text-sm font-bold text-brand-navy">{{ tgl($project->start_date) }} → {{ tgl($project->end_date) }}</p>
-                </div>
-                <div class="rounded-xl bg-slate-50 px-4 py-3">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">Tugas</p>
-                    <p class="mt-0.5 text-sm font-bold text-brand-navy">{{ $project->tasks->count() }} tugas · {{ $project->tasks->where('status', 'Terverifikasi')->count() }} terverifikasi</p>
-                </div>
-                <div class="rounded-xl bg-slate-50 px-4 py-3">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">Sisa anggaran jam</p>
-                    <p class="mt-0.5 text-sm font-bold text-brand-navy">{{ jam($b['left']) }} <span class="font-medium text-brand-muted">dari {{ jam($b['budget']) }}</span></p>
-                </div>
-                <div @class(['rounded-xl px-4 py-3', 'bg-red-50' => $s['penalty'] > 0, 'bg-slate-50' => $s['penalty'] == 0])>
-                    <p @class(['text-[11px] font-bold uppercase tracking-wider', 'text-red-500' => $s['penalty'] > 0, 'text-brand-muted' => $s['penalty'] == 0])>Estimasi denda</p>
-                    <p @class(['mt-0.5 text-sm font-bold', 'text-red-600' => $s['penalty'] > 0, 'text-brand-navy' => $s['penalty'] == 0])>{{ $s['penalty'] > 0 ? rupiah($s['penalty']) : 'Tidak ada' }}</p>
-                </div>
+            {{-- ===== Baris 2: periode (satu baris, lebar penuh) ===== --}}
+            <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-4 py-3">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">Periode</span>
+                <span class="whitespace-nowrap text-sm font-bold text-brand-navy">
+                    {{ tgl($project->start_date) }} <span class="text-brand-muted">→</span> {{ tgl($project->end_date) }}
+                </span>
+                <span class="whitespace-nowrap text-xs text-brand-muted">({{ (int) $duration }} hari)</span>
             </div>
 
             {{-- ===== Baris 3: progres & anggaran — bar penuh selebar kotak ===== --}}
             <div class="mt-4 space-y-3">
                 <div>
                     <div class="mb-1.5 flex items-center justify-between text-xs">
-                        <span class="font-bold text-slate-600">Progres pekerjaan (berbobot)</span>
+                        <span class="font-bold text-slate-600">Progres pekerjaan</span>
                         <span class="font-black text-brand-navy">{{ $progress }}%</span>
                     </div>
                     <x-bar :value="$progress" />
