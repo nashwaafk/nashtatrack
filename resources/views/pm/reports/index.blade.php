@@ -40,7 +40,7 @@
 </form>
 
 <div class="card">
-    <h2 class="card-title mb-3">{{ $types[$filters['type']] }} — pratinjau ({{ count($rows) }} baris)</h2>
+    <h2 class="card-title mb-3">{{ $types[$filters['type']] }}</h2>
     <div class="overflow-x-auto">
         <table class="table">
             <thead><tr>@foreach ($header as $h)<th>{{ $h }}</th>@endforeach</tr></thead>

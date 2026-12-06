@@ -3,7 +3,7 @@
 {{-- Kesehatan proyek: progres berbobot, sisa anggaran jam ("stok"), jadwal & denda --}}
 <div class="card">
     <h2 class="card-title">Kesehatan proyek</h2>
-    <p class="muted mb-2">Dihitung otomatis dari tugas & timesheet disetujui</p>
+    {{--<p class="muted mb-2">Dihitung otomatis dari tugas & timesheet disetujui</p>--}}
 
     @forelse ($projects as $project)
         @php

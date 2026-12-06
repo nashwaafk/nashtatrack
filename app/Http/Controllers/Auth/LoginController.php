@@ -3,25 +3,27 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+/**
+ * Login hanya dengan email + kata sandi.
+ * Peran TIDAK dipilih oleh pengguna, tetapi dibaca dari kolom `role` milik akun di database.
+ * Setelah login, RoleMiddleware (alias `role`) yang menentukan halaman mana yang boleh dibuka.
+ */
 class LoginController extends Controller
 {
     public function show(): View
     {
-        return view('auth.login', ['roles' => User::ROLES]);
+        return view('auth.login');
     }
 
     public function login(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'role' => ['required', Rule::in(array_keys(User::ROLES))],
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
@@ -35,16 +37,9 @@ class LoginController extends Controller
             ]);
         }
 
-        // Peran yang dipilih harus sama dengan peran akun
-        if ($request->user()->role !== $data['role']) {
-            Auth::logout();
-            throw ValidationException::withMessages([
-                'email' => 'Akun ini tidak terdaftar sebagai '.User::ROLES[$data['role']].'.',
-            ]);
-        }
-
         $request->session()->regenerate();
 
+        // Arahkan ke dashboard; DashboardController menampilkan isi sesuai peran akun
         return redirect()->route('dashboard')
             ->with('success', 'Berhasil masuk sebagai '.$request->user()->roleLabel().'.');
     }

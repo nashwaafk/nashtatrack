@@ -120,16 +120,6 @@
     </style>
 </head>
 <body class="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-brand-soft via-[#d8e8fc] to-brand-sky lg:h-screen lg:overflow-hidden">
-@php
-    $roles = [
-        'engineer' => 'Engineer',
-        'pm' => 'Project Manager',
-        'owner' => 'Owner / Management',
-        'admin' => 'Admin / HR',
-    ];
-    $selectedRole = old('role', 'engineer');
-@endphp
-
 {{-- ===== Bubble beranimasi (di seluruh layar, di belakang konten) ===== --}}
 <div class="nt-bubbles-in pointer-events-none fixed inset-0 z-0 overflow-hidden">
     
@@ -190,7 +180,7 @@
         </div>
 
         <h2 class="nt-reveal mt-[4vh] text-[clamp(16px,1.6vh,16px)] font-black tracking-[0.22em] text-brand-teal" style="--d:.45s">SELAMAT DATANG DI NASHTATRACK</h2>
-        <p class="nt-reveal mt-[.5vh] text-[clamp(.8rem,2vh,1rem)] text-brand-navy/70" style="--d:.5s">Pilih peran, lalu masuk dengan akun Anda.</p>
+        <p class="nt-reveal mt-[.5vh] text-[clamp(.8rem,2vh,1rem)] text-brand-navy/70" style="--d:.5s">Masuk dengan akun Anda. Halaman kerja akan menyesuaikan peran akun.</p>
 
         @if (session('success'))
             <div class="nt-glass nt-reveal mt-[1.5vh] rounded-xl px-4 py-2 text-sm font-semibold text-teal-800" style="--d:.55s">{{ session('success') }}</div>
@@ -199,25 +189,10 @@
         <form method="POST" action="{{ route('login.attempt') }}" novalidate class="nt-reveal mt-[2.6vh]" style="--d:.6s" id="login-form">
             @csrf
 
-            {{-- Peran --}}
-            <p class="mb-[1vh] text-[clamp(.75rem,1.9vh,.9rem)] font-bold text-brand-navy">Masuk sebagai</p>
-            <div class="grid grid-cols-2 gap-[clamp(.5rem,1.3vh,.8rem)]">
-                @foreach ($roles as $key => $label)
-                    <label class="cursor-pointer">
-                        <input type="radio" name="role" value="{{ $key }}" class="peer sr-only" @checked($selectedRole === $key)>
-                        <span class="nt-glass block rounded-2xl px-[clamp(.9rem,2vh,1.2rem)] py-[clamp(.45rem,1.6vh,1rem)] text-[clamp(.8rem,2vh,.98rem)] font-bold text-brand-navy transition
-                                     hover:bg-white/80
-                                     peer-checked:!border-brand-orange peer-checked:!bg-white peer-checked:text-brand-orange peer-checked:shadow-lg peer-checked:shadow-orange-200/60
-                                     peer-focus-visible:ring-4 peer-focus-visible:ring-orange-100">{{ $label }}</span>
-                    </label>
-                @endforeach
-            </div>
-            @error('role') <p class="error">{{ $message }}</p> @enderror
-
             {{-- Email --}}
-            <label class="mt-[2vh] mb-[.7vh] block text-[clamp(.75rem,1.9vh,.9rem)] font-bold text-brand-navy" for="email">Email kerja</label>
+            <label class="mb-[.7vh] block text-[clamp(.75rem,1.9vh,.9rem)] font-bold text-brand-navy" for="email">Email kerja</label>
             <input class="nt-glass w-full rounded-2xl px-[clamp(.9rem,2vh,1.2rem)] py-[clamp(.5rem,1.6vh,.95rem)] text-[clamp(.85rem,2.1vh,1rem)] text-brand-ink"
-                   id="email" type="email" name="email" value="{{ old('email', 'engineer@nashtatrack.demo') }}" autocomplete="username" required>
+                   id="email" type="email" name="email" value="{{ old('email') }}" placeholder="nama@nashtatrack.demo" autocomplete="username" required autofocus>
             @error('email') <p class="error">{{ $message }}</p> @enderror
 
             {{-- Kata sandi + Ingat saya --}}
@@ -253,19 +228,15 @@
             </button>
         </form>
 
-        <p class="nt-reveal mt-[1.8vh] text-center text-[clamp(.7rem,1.75vh,.85rem)] text-brand-navy/70" style="--d:.75s">
-            Akun demo terisi otomatis sesuai peran · kata sandi <span class="font-bold text-brand-orange">Demo123!</span>
-        </p>
+        {{-- Daftar akun demo (untuk pengujian) --}}
+        <div class="nt-reveal mt-[2vh] rounded-2xl border border-white/80 bg-white/45 px-4 py-[clamp(.5rem,1.4vh,.8rem)] text-[clamp(.68rem,1.65vh,.8rem)] text-brand-navy/80" style="--d:.75s">
+            <p class="font-bold text-brand-navy">Akun demo · kata sandi <span class="text-brand-orange">Demo123!</span></p>
+            <p class="mt-0.5 leading-relaxed">engineer@ · pm@ · owner@ · admin.hr@<span class="text-brand-muted">nashtatrack.demo</span></p>
+        </div>
     </section>
 </main>
 
 <script>
-    // Memilih peran → email akun demo terisi otomatis
-    const demoEmails = { engineer: 'engineer@nashtatrack.demo', pm: 'pm@nashtatrack.demo', owner: 'owner@nashtatrack.demo', admin: 'admin.hr@nashtatrack.demo' };
-    document.querySelectorAll('input[name=role]').forEach(radio => radio.addEventListener('change', () => {
-        document.getElementById('email').value = demoEmails[radio.value];
-    }));
-
     // Tombol mata: tertutup = kata sandi tersembunyi, terbuka = kata sandi terlihat
     const pwd = document.getElementById('password');
     const eyeBtn = document.getElementById('toggle-password');
