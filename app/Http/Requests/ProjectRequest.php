@@ -19,7 +19,7 @@ class ProjectRequest extends FormRequest
         $project = $this->route('project');
 
         return [
-            'code' => ['required', 'regex:/^PRJ-\d{3,}$/', Rule::unique('projects')->ignore($project?->id)],
+            'code' => ['required', 'regex:/^PRJ-\d{2,}$/', Rule::unique('projects')->ignore($project?->id)],
             'name' => ['required', 'string', 'min:5', 'max:100', Rule::unique('projects')->ignore($project?->id)],
             'client_id' => ['required', 'exists:clients,id'],
             'status' => ['required', Rule::in(Project::STATUSES)],

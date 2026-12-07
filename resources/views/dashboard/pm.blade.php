@@ -4,8 +4,9 @@
 @section('content')
 <x-page-header title="Project Overview" subtitle="Ringkasan tugas, jam kerja, anggaran, dan jadwal untuk Project Manager." />
 
+{{-- Card Perlu Tindakan, Proyek berisiko, dan Kendala terbuka --}}
 <div class="mb-6 grid gap-4 md:grid-cols-3">
-    <x-metric label="Perlu tindakan (tugas + timesheet)" :value="$waitingTasks->count().' + '.$submittedTimesheets->count()" />
+    <x-metric label="Perlu tindakan" :value="$waitingTasks->count() + $submittedTimesheets->count()" />
     <x-metric label="Proyek berisiko" :value="$riskyCount" accent="teal" hint="Terlambat atau anggaran jam tidak aman" />
     <x-metric label="Kendala terbuka" :value="$issueCount" accent="blue" />
 </div>

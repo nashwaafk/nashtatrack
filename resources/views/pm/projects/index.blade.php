@@ -54,7 +54,8 @@
                 <div class="flex shrink-0 items-center gap-2">
                     <a href="{{ route('pm.projects.show', $project) }}" class="btn btn-soft btn-sm">Detail</a>
                     <a href="{{ route('pm.projects.edit', $project) }}" class="btn btn-outline btn-sm">Ubah</a>
-                    <form method="POST" action="{{ route('pm.projects.destroy', $project) }}" class="m-0" onsubmit="return confirm('Hapus proyek {{ $project->code }}?')">
+                    <form method="POST" action="{{ route('pm.projects.destroy', $project) }}" class="m-0"
+                    onsubmit="return confirm('Hapus proyek {{ $project->code }} – {{ $project->name }}?\n\n{{ $project->tasks->count() }} tugas dan semua catatan jam timesheet proyek ini akan ikut TERHAPUS PERMANEN.\n\nLanjutkan?')">
                         @csrf @method('DELETE')
                         <button class="btn btn-danger btn-sm">Hapus</button>
                     </form>

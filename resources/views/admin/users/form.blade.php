@@ -16,7 +16,7 @@
             ['nik', 'NIK internal *', 'text', 'NST-007'],
             ['name', 'Nama lengkap *', 'text', ''],
             ['email', 'Email *', 'email', 'nama@nashtatrack.demo'],
-            ['username', 'Username *', 'text', 'nama.belakang'],
+            ['username', 'Username *', 'text', 'nama panggilan'],
             ['phone', 'Telepon', 'text', '0812-xxxx-xxxx'],
             ['job_title', 'Jabatan *', 'text', ''],
         ];

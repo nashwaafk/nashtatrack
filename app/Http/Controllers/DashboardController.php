@@ -79,7 +79,8 @@ class DashboardController extends Controller
     {
         return view('dashboard.admin', [
             'activeUsers' => User::where('status', 'Aktif')->count(),
-            'presentToday' => Attendance::whereDate('date', today())->whereNotNull('check_in')->count(),
+            'presentToday' => Attendance::query()->whereDate('date', today())->whereNotNull('check_in')
+            ->whereHas('user', fn ($q) => $q->where('role', 'engineer'))->count(),
             'pendingCorrections' => AttendanceCorrection::with('user')->where('status', 'Menunggu')->latest()->get(),
             'recentUsers' => User::latest()->take(5)->get(),
         ]);

@@ -85,14 +85,26 @@ class ProjectController extends Controller
         return redirect()->route('pm.projects.show', $project)->with('success', 'Perubahan proyek disimpan.');
     }
 
-    public function destroy(Project $project): RedirectResponse
+       public function destroy(Project $project): RedirectResponse
     {
-        if ($project->tasks()->exists()) {
-            return back()->with('error', 'Proyek masih memiliki tugas. Penghapusan ditolak agar riwayat pekerjaan tidak hilang.');
-        }
+        $taskIds = $project->tasks()->pluck('id');
 
-        $project->delete();
+        // Hapus berantai dalam satu transaksi: baris timesheet → timesheet kosong → tugas → proyek
+        \Illuminate\Support\Facades\DB::transaction(function () use ($project, $taskIds) {
+            $timesheetIds = \App\Models\TimesheetLine::whereIn('task_id', $taskIds)->pluck('timesheet_id')->unique();
 
-        return redirect()->route('pm.projects.index')->with('success', 'Proyek dihapus.');
+            // 1. Hapus hanya baris jam kerja milik tugas di proyek ini
+            \App\Models\TimesheetLine::whereIn('task_id', $taskIds)->delete();
+
+            // 2. Timesheet yang jadi kosong ikut dihapus (yang masih berisi proyek lain tetap aman)
+            \App\Models\Timesheet::whereIn('id', $timesheetIds)->whereDoesntHave('lines')->delete();
+
+            // 3. Hapus tugas, lalu proyeknya
+            $project->tasks()->delete();
+            $project->delete();
+        });
+
+        return redirect()->route('pm.projects.index')
+            ->with('success', "Proyek {$project->code} beserta {$taskIds->count()} tugas dan catatan jam timesheet-nya dihapus.");
     }
 }
