@@ -5,8 +5,14 @@ namespace App\Http\Controllers\Engineer;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
+/**
+ * Absensi Engineer dengan tracking lokasi GPS.
+ * Koordinat diambil browser (Geolocation API), alamat dicari lewat OpenStreetMap,
+ * lalu titiknya ditampilkan dengan peta Google Maps.
+ */
 class AttendanceController extends Controller
 {
     public function index(Request $request): View
@@ -19,10 +25,7 @@ class AttendanceController extends Controller
 
     public function checkIn(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-        ], ['latitude.required' => 'Lokasi belum tersedia. Izinkan akses lokasi lalu coba lagi.']);
+        $data = $this->validatePoint($request);
 
         $attendance = $request->user()->attendances()->whereDate('date', today())->first()
             ?? $request->user()->attendances()->make(['date' => today()]);
@@ -31,17 +34,24 @@ class AttendanceController extends Controller
             return back()->with('error', 'Anda sudah check-in hari ini.');
         }
 
+        $address = $this->address($data);
+
         $attendance->fill([
             'check_in' => now()->format('H:i'),
-            'location' => round($data['latitude'], 5).', '.round($data['longitude'], 5),
             'status' => 'Hadir',
+            'in_lat' => $data['latitude'],
+            'in_lng' => $data['longitude'],
+            'in_accuracy' => isset($data['accuracy']) ? (int) round($data['accuracy']) : null,
+            'in_address' => $address,
+            'location' => Str::limit($address, 117),   // kolom lama, dipakai rekap Admin
         ])->save();
 
-        return back()->with('success', 'Check-in berhasil tercatat pukul '.now()->format('H:i').'.');
+        return back()->with('success', 'Check-in tercatat pukul '.now()->format('H:i').' di '.Str::limit($address, 60).'.');
     }
 
     public function checkOut(Request $request): RedirectResponse
     {
+        $data = $this->validatePoint($request);
         $attendance = $request->user()->attendances()->whereDate('date', today())->first();
 
         if (! $attendance?->check_in) {
@@ -51,8 +61,38 @@ class AttendanceController extends Controller
             return back()->with('error', 'Anda sudah check-out hari ini.');
         }
 
-        $attendance->update(['check_out' => now()->format('H:i')]);
+        $address = $this->address($data);
 
-        return back()->with('success', 'Check-out berhasil tercatat pukul '.now()->format('H:i').'.');
+        $attendance->update([
+            'check_out' => now()->format('H:i'),
+            'out_lat' => $data['latitude'],
+            'out_lng' => $data['longitude'],
+            'out_accuracy' => isset($data['accuracy']) ? (int) round($data['accuracy']) : null,
+            'out_address' => $address,
+        ]);
+
+        return back()->with('success', 'Check-out tercatat pukul '.now()->format('H:i').' di '.Str::limit($address, 60).'.');
+    }
+
+    /* ---------------- helper ---------------- */
+
+    private function validatePoint(Request $request): array
+    {
+        return $request->validate([
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'accuracy' => ['nullable', 'numeric', 'min:0'],
+            'address' => ['nullable', 'string', 'max:255'],
+        ], [
+            'latitude.required' => 'Lokasi belum tersedia. Izinkan akses lokasi di browser lalu coba lagi.',
+        ]);
+    }
+
+    /** Alamat dari browser; jika kosong, simpan koordinatnya */
+    private function address(array $data): string
+    {
+        $address = trim((string) ($data['address'] ?? ''));
+
+        return $address !== '' ? $address : round($data['latitude'], 5).', '.round($data['longitude'], 5);
     }
 }

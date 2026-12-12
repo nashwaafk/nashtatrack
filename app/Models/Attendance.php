@@ -7,11 +7,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Attendance extends Model
 {
-    protected $fillable = ['user_id', 'date', 'check_in', 'check_out', 'location', 'status'];
+    protected $fillable = [
+        'user_id', 'date', 'check_in', 'check_out', 'location', 'status',
+        'in_lat', 'in_lng', 'in_accuracy', 'in_address',
+        'out_lat', 'out_lng', 'out_accuracy', 'out_address',
+    ];
 
     protected function casts(): array
     {
-        return ['date' => 'date'];
+        return ['date' => 'date', 'in_lat' => 'float', 'in_lng' => 'float', 'out_lat' => 'float', 'out_lng' => 'float'];
     }
 
     public function user(): BelongsTo
@@ -23,5 +27,48 @@ class Attendance extends Model
     public static function hm(?string $time): string
     {
         return $time ? substr($time, 0, 5) : '—';
+    }
+
+    /** Apakah titik GPS check-in / check-out tersedia. $type: 'in' atau 'out' */
+    public function hasPoint(string $type = 'in'): bool
+    {
+        return $this->{$type.'_lat'} !== null && $this->{$type.'_lng'} !== null;
+    }
+
+    /** Link untuk membuka titik di aplikasi/website Google Maps */
+    public function mapsUrl(string $type = 'in'): ?string
+    {
+        return $this->hasPoint($type)
+            ? 'https://www.google.com/maps/search/?api=1&query='.$this->{$type.'_lat'}.','.$this->{$type.'_lng'}
+            : null;
+    }
+
+    /** URL peta Google Maps untuk <iframe> (tanpa API key) */
+    public function embedUrl(string $type = 'in'): ?string
+    {
+        return $this->hasPoint($type)
+            ? 'https://maps.google.com/maps?q='.$this->{$type.'_lat'}.','.$this->{$type.'_lng'}.'&z=17&hl=id&output=embed'
+            : null;
+    }
+
+    /** Alamat yang ditampilkan: alamat hasil pencarian, atau koordinat, atau teks lokasi lama */
+    public function placeLabel(string $type = 'in'): string
+    {
+        if ($this->{$type.'_address'}) {
+            return $this->{$type.'_address'};
+        }
+        if ($this->hasPoint($type)) {
+            return round($this->{$type.'_lat'}, 5).', '.round($this->{$type.'_lng'}, 5);
+        }
+
+        return $type === 'in' && $this->location ? $this->location : '—';
+    }
+
+    /** Alamat ringkas untuk tabel: 3 bagian pertama alamat */
+    public function shortPlace(string $type = 'in'): string
+    {
+        $parts = array_map('trim', explode(',', $this->placeLabel($type)));
+
+        return $this->{$type.'_address'} && count($parts) > 3 ? implode(', ', array_slice($parts, 0, 3)) : $this->placeLabel($type);
     }
 }

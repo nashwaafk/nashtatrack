@@ -32,7 +32,15 @@
                     <td>{{ $row['user']->department }}</td>
                     <td>{{ \App\Models\Attendance::hm($row['attendance']?->check_in) }}</td>
                     <td>{{ \App\Models\Attendance::hm($row['attendance']?->check_out) }}</td>
-                    <td class="text-xs">{{ $row['attendance']?->location ?? '—' }}</td>
+                    <td class="min-w-[12rem] whitespace-normal text-xs">
+                        @php $a = $row['attendance']; @endphp
+                        @if ($a?->mapsUrl('in'))
+                            <a href="{{ $a->mapsUrl('in') }}" target="_blank" rel="noopener" class="font-semibold text-brand-navy hover:text-brand-teal hover:underline" title="{{ $a->placeLabel('in') }}">{{ $a->shortPlace('in') }}</a>
+                            <span class="text-brand-muted">Lihat peta ↗</span>
+                        @else
+                            {{ $a?->placeLabel('in') ?? '—' }}
+                        @endif
+                    </td>
                     <td><x-pill :status="$row['status']" /></td>
                 </tr>
             @empty
