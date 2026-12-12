@@ -2,82 +2,111 @@
 @section('title', 'Absensi')
 
 @section('content')
-<x-page-header title="Absensi" subtitle="Check-in dan check-out dengan lokasi GPS yang tercatat di Google Maps." />
+<x-page-header title="Absensi" subtitle="Check-in dan check-out dengan lokasi GPS yang tercatat di Google Maps.">
+    {{-- Jam real time di pojok kanan atas (mengikuti jam server WIB, berdetak tiap detik) --}}
+    <x-slot:actions class="md:self-start">
+        <span class="nt-clock" title="Waktu sekarang (WIB)"><i></i><span id="live-clock">{{ now()->format('H:i:s') }}</span> WIB</span>
+    </x-slot:actions>
+</x-page-header>
 
 <style>
     .nt-map { position: relative; overflow: hidden; border-radius: 1rem; border: 1px solid #b8ecea; background: #e3f9f8; }
-    .nt-map iframe { display: block; width: 100%; height: 280px; border: 0; }
+    .nt-map iframe { display: block; width: 100%; height: 300px; border: 0; }
+    .nt-map-btn { position: absolute; right: .75rem; top: .75rem; display: inline-flex; align-items: center; gap: .35rem; border-radius: 9999px; padding: .45rem .85rem; background: #fff; color: #25466d; font-size: .8rem; font-weight: 800; box-shadow: 0 6px 18px -6px rgba(37,70,109,.35); }
+    .nt-map-btn:hover { color: #00908d; }
     .nt-tab { border-radius: 9999px; padding: .35rem .9rem; font-size: .8rem; font-weight: 800; color: #25466d; background: #eef3fb; }
     .nt-tab.is-active { background: #00bdb9; color: #fff; }
-    .nt-clock { display: inline-flex; align-items: center; gap: .45rem; border-radius: 9999px; padding: .3rem .8rem; background: #25466d; color: #fff; font-weight: 800; font-size: .95rem; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-    .nt-clock i { width: .5rem; height: .5rem; border-radius: 9999px; background: #00bdb9; animation: nt-blink 1s steps(2) infinite; }
+    .nt-clock { display: inline-flex; align-items: center; gap: .35rem; border-radius: 9999px; padding: .22rem .65rem; background: #25466d; color: #fff; font-weight: 700; font-size: .78rem; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+    .nt-clock i { width: .4rem; height: .4rem; border-radius: 9999px; background: #00bdb9; animation: nt-blink 1s steps(2) infinite; }
     @keyframes nt-blink { 50% { opacity: .25; } }
+    .nt-step { display: flex; align-items: center; gap: .6rem; }
+    .nt-step b { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 9999px; border: 2px solid #dce7f5; background: #fff; color: #fff; font-size: .75rem; }
+    .nt-step.is-done b { border-color: #00bdb9; background: #00bdb9; }
+    .nt-step small { display: block; font-size: .72rem; font-weight: 700; color: #71839c; text-transform: uppercase; letter-spacing: .06em; }
+    .nt-step span { font-size: 1.35rem; font-weight: 900; color: #25466d; font-variant-numeric: tabular-nums; }
+    .nt-step:not(.is-done) span { color: #b4c2d4; }
+    .nt-step-line { flex: 1; height: 2px; min-width: 2rem; background: #dce7f5; border-radius: 2px; }
+    .nt-step-line.is-done { background: #00bdb9; }
+    .nt-reset { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; font-weight: 700; color: #71839c; }
+    .nt-reset:hover { color: #ff7023; }
+    .nt-reset svg { width: .95rem; height: .95rem; transition: transform .45s ease; }
+    .nt-reset:hover svg { transform: rotate(-180deg); }
     .nt-spin { width: 1em; height: 1em; border-radius: 9999px; border: 2.5px solid rgba(255,255,255,.45); border-top-color: #fff; animation: nt-spin .7s linear infinite; }
     @keyframes nt-spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .nt-spin, .nt-clock i { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .nt-spin, .nt-clock i { animation: none; } .nt-reset svg { transition: none; } }
 </style>
 
 <div class="grid gap-5 xl:grid-cols-2">
     {{-- ================= KIRI: absensi hari ini ================= --}}
+    @php
+        $state = $today?->check_out ? 'done' : ($today?->check_in ? 'in' : 'none');
+        $pill = [
+            'none' => ['Belum check-in', 'bg-slate-100 text-slate-600'],
+            'in'   => ['Sudah check-in', 'bg-teal-50 text-teal-700'],
+            'done' => ['Selesai', 'bg-emerald-50 text-emerald-700'],
+        ][$state];
+        $hasOut = $today?->check_out && $today->hasPoint('out');
+    @endphp
     <div class="card min-w-0">
+        {{-- 1. Status (kiri) & tanggal real time (kanan) --}}
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-3">
-                <h2 class="card-title">Absensi hari ini</h2>
-                {{-- Jam real time (mengikuti jam server WIB, berdetak tiap detik) --}}
-                <span class="nt-clock" title="Waktu sekarang (WIB)"><i></i><span id="live-clock">{{ now()->format('H:i:s') }}</span></span>
-            </div>
-            <span id="gps-status" class="text-xs font-bold text-brand-muted">
-                {{ $today?->check_out ? 'Selesai' : ($today?->check_in ? 'Sudah check-in' : 'Belum check-in') }}
+            <span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-extrabold {{ $pill[1] }}">
+                <span class="h-2 w-2 rounded-full bg-current"></span>{{ $pill[0] }}
             </span>
+            <p id="live-date" class="text-sm font-semibold text-brand-muted">{{ now()->locale('id')->translatedFormat('l, d F Y') }}</p>
         </div>
-        <p id="live-date" class="mt-1 text-sm font-semibold text-brand-muted">{{ now()->locale('id')->translatedFormat('l, d F Y') }}</p>
 
-        <p class="mt-3 text-2xl font-black text-brand-navy">
-            @if (! $today?->check_in) Belum check-in
-            @elseif (! $today->check_out) Check-in {{ \App\Models\Attendance::hm($today->check_in) }}
-            @else {{ \App\Models\Attendance::hm($today->check_in) }} – {{ \App\Models\Attendance::hm($today->check_out) }}
-            @endif
-        </p>
-        @error('latitude') <p class="error">{{ $message }}</p> @enderror
+        {{-- 2. Progres dua langkah: Masuk → Pulang --}}
+        <div class="mt-5 flex items-center gap-3">
+            <div class="nt-step {{ $today?->check_in ? 'is-done' : '' }}">
+                <b>✓</b>
+                <div><small>Masuk</small><span>{{ \App\Models\Attendance::hm($today?->check_in) }}</span></div>
+            </div>
+            <div class="nt-step-line {{ $today?->check_out ? 'is-done' : '' }}"></div>
+            <div class="nt-step {{ $today?->check_out ? 'is-done' : '' }}">
+                <b>✓</b>
+                <div><small>Pulang</small><span>{{ \App\Models\Attendance::hm($today?->check_out) }}</span></div>
+            </div>
+        </div>
+        @error('latitude') <p class="error mt-3">{{ $message }}</p> @enderror
 
-        {{-- Peta lokasi yang sudah tercatat (Google Maps) --}}
+        {{-- 3. Peta Google Maps + alamat --}}
         @if ($today?->check_in)
-            @php $hasOut = $today->check_out && $today->hasPoint('out'); @endphp
-            <div class="mt-4">
+            <div class="mt-5">
                 @if ($hasOut)
                     <div class="mb-2 flex gap-2">
-                        <button type="button" class="nt-tab" data-map="in">Lokasi check-in</button>
-                        <button type="button" class="nt-tab is-active" data-map="out">Lokasi check-out</button>
+                        <button type="button" class="nt-tab" data-map="in">Lokasi masuk</button>
+                        <button type="button" class="nt-tab is-active" data-map="out">Lokasi pulang</button>
                     </div>
                 @endif
 
-                @foreach (['in' => 'Check-in', 'out' => 'Check-out'] as $type => $label)
+                @foreach (['in', 'out'] as $type)
                     @continue($type === 'out' && ! $hasOut)
                     <div class="map-pane" data-pane="{{ $type }}" @if ($hasOut && $type === 'in') hidden @endif>
                         @if ($today->hasPoint($type))
                             <div class="nt-map">
                                 <iframe src="{{ $today->embedUrl($type) }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-                                        title="Peta lokasi {{ strtolower($label) }}"></iframe>
+                                        title="Peta lokasi {{ $type === 'in' ? 'masuk' : 'pulang' }}"></iframe>
+                                <a href="{{ $today->mapsUrl($type) }}" target="_blank" rel="noopener" class="nt-map-btn">Buka di Maps ↗</a>
                             </div>
                         @endif
-                        <div class="mt-3 flex flex-wrap items-start justify-between gap-3">
-                            <div class="min-w-0">
-                                <p class="text-xs font-bold uppercase tracking-wider text-brand-muted">
-                                    {{ $label }} · {{ \App\Models\Attendance::hm($type === 'in' ? $today->check_in : $today->check_out) }}
-                                    @if ($today->{$type.'_accuracy'}) · akurasi ±{{ $today->{$type.'_accuracy'} }} m @endif
-                                </p>
-                                <p class="mt-1 text-sm font-semibold text-brand-navy">{{ $today->placeLabel($type) }}</p>
-                            </div>
-                            @if ($today->mapsUrl($type))
-                                <a href="{{ $today->mapsUrl($type) }}" target="_blank" rel="noopener" class="btn btn-soft btn-sm shrink-0">Buka di Google Maps ↗</a>
-                            @endif
-                        </div>
+                        <p class="mt-3 flex items-start gap-2 text-sm">
+                            <svg class="mt-0.5 h-4 w-4 shrink-0 text-brand-teal" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>
+                            </svg>
+                            <span class="min-w-0">
+                                <span class="font-semibold {{ $today->hasAddress($type) ? 'text-brand-navy' : 'text-brand-muted' }}">{{ $today->placeLabel($type) }}</span>
+                                @if ($today->{$type.'_accuracy'})
+                                    <span class="text-brand-muted"> · ±{{ $today->{$type.'_accuracy'} }} m</span>
+                                @endif
+                            </span>
+                        </p>
                     </div>
                 @endforeach
             </div>
         @endif
 
-        {{-- Form check-in / check-out: lokasi diambil otomatis saat tombol diklik --}}
+        {{-- 4. Tombol utama selebar kartu --}}
         @if (! $today?->check_out)
             @php $isIn = ! $today?->check_in; @endphp
             <form method="POST" id="att-form" class="mt-5"
@@ -88,16 +117,31 @@
                 <input type="hidden" name="accuracy" id="accuracy">
                 <input type="hidden" name="address" id="address">
 
-                <button id="att-submit" class="btn {{ $isIn ? 'btn-primary' : 'btn-teal' }} inline-flex items-center gap-2">
+                <button id="att-submit" class="btn {{ $isIn ? 'btn-primary' : 'btn-teal' }} flex w-full items-center justify-center gap-2 py-3 text-base">
                     <span id="att-label">{{ $isIn ? 'Check-in & rekam lokasi' : 'Check-out & rekam lokasi' }}</span>
                 </button>
             </form>
         @endif
 
-        <p class="mt-5 rounded-xl bg-teal-50 p-4 text-xs text-teal-800">
-            <b>Privasi:</b> lokasi hanya diambil sekali saat tombol check-in/check-out diklik, bukan dilacak terus-menerus.
-            Laptop tanpa GPS memakai perkiraan dari jaringan WiFi, jadi akurasinya bisa ratusan meter.
-        </p>
+        {{-- 5. Keterangan singkat (kiri) & reset demo (kanan) --}}
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p id="gps-msg" class="text-xs text-brand-muted">
+                {{ $state === 'done' ? 'Absensi hari ini sudah lengkap.' : 'Lokasi diambil sekali saat tombol diklik.' }}
+            </p>
+            @if ($today?->check_in)
+                <form method="POST" action="{{ route('engineer.attendance.reset') }}" class="m-0"
+                      onsubmit="return confirm('Reset absensi hari ini?\n\nJam masuk, jam pulang, dan lokasi hari ini akan dihapus, lalu Anda bisa absen ulang.')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="nt-reset" title="Hapus absensi hari ini untuk uji coba">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+                        </svg>
+                        Reset (demo)
+                    </button>
+                </form>
+            @endif
+        </div>
     </div>
 
     {{-- ================= KANAN: riwayat ================= --}}
@@ -159,7 +203,7 @@
 
     const form = document.getElementById('att-form');
     if (form) {
-        const status = document.getElementById('gps-status');
+        const status = document.getElementById('gps-msg');
         const btn = document.getElementById('att-submit');
         const label = document.getElementById('att-label');
         const original = label.textContent;
@@ -171,19 +215,21 @@
             status.textContent = text; status.classList.add('text-red-600');
         };
 
-        // Koordinat → alamat (OpenStreetMap Nominatim, gratis, tanpa API key)
+        // Koordinat → alamat (OpenStreetMap Nominatim, gratis, tanpa API key). Dicoba 2x, maks. 10 detik per percobaan.
         async function findAddress(lat, lng) {
-            try {
-                const ctrl = new AbortController();
-                const timer = setTimeout(() => ctrl.abort(), 6000);
-                const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=id&lat=${lat}&lon=${lng}`;
-                const res = await fetch(url, { signal: ctrl.signal });
-                clearTimeout(timer);
-                const data = await res.json();
-                return data.display_name || '';
-            } catch (e) {
-                return '';   // tanpa internet → server menyimpan koordinat saja
+            const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=id&lat=${lat}&lon=${lng}`;
+            for (let attempt = 1; attempt <= 2; attempt++) {
+                try {
+                    const ctrl = new AbortController();
+                    const timer = setTimeout(() => ctrl.abort(), 10000);
+                    const res = await fetch(url, { signal: ctrl.signal });
+                    clearTimeout(timer);
+                    const data = await res.json();
+                    if (data.display_name) return data.display_name;
+                } catch (e) { /* coba sekali lagi */ }
+                status.textContent = 'Mencari alamat… (percobaan ' + (attempt + 1) + ')';
             }
+            return '';   // gagal → server menyimpan koordinat saja
         }
 
         async function submitWith(pos) {
@@ -191,7 +237,7 @@
             set('longitude', pos.longitude.toFixed(7));
             set('accuracy', Math.round(pos.accuracy || 0));
             busy('Mencari alamat…');
-            status.textContent = 'Lokasi ditemukan (±' + Math.round(pos.accuracy || 0) + ' m)';
+            status.textContent = 'Lokasi ditemukan (±' + Math.round(pos.accuracy || 0) + ' m). Mencari alamat…';
             set('address', await findAddress(pos.latitude, pos.longitude));
             label.textContent = 'Menyimpan…';
             form.submit();

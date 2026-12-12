@@ -54,14 +54,22 @@ class Attendance extends Model
     /** Alamat yang ditampilkan: alamat hasil pencarian, atau koordinat, atau teks lokasi lama */
     public function placeLabel(string $type = 'in'): string
     {
-        if ($this->{$type.'_address'}) {
+        if ($this->hasAddress($type)) {
             return $this->{$type.'_address'};
         }
         if ($this->hasPoint($type)) {
-            return round($this->{$type.'_lat'}, 5).', '.round($this->{$type.'_lng'}, 5);
+            return 'Alamat tidak ditemukan · '.round($this->{$type.'_lat'}, 5).', '.round($this->{$type.'_lng'}, 5);
         }
 
         return $type === 'in' && $this->location ? $this->location : '—';
+    }
+
+    /** Alamat asli tersedia (bukan sekadar koordinat cadangan) */
+    public function hasAddress(string $type = 'in'): bool
+    {
+        $address = (string) $this->{$type.'_address'};
+
+        return $address !== '' && ! preg_match('/^\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*$/', $address);
     }
 
     /** Alamat ringkas untuk tabel: 3 bagian pertama alamat */
@@ -69,6 +77,6 @@ class Attendance extends Model
     {
         $parts = array_map('trim', explode(',', $this->placeLabel($type)));
 
-        return $this->{$type.'_address'} && count($parts) > 3 ? implode(', ', array_slice($parts, 0, 3)) : $this->placeLabel($type);
+        return $this->hasAddress($type) && count($parts) > 3 ? implode(', ', array_slice($parts, 0, 3)) : $this->placeLabel($type);
     }
 }

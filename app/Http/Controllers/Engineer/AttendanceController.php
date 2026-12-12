@@ -74,6 +74,16 @@ class AttendanceController extends Controller
         return back()->with('success', 'Check-out tercatat pukul '.now()->format('H:i').' di '.Str::limit($address, 60).'.');
     }
 
+    /** Reset absensi hari ini agar bisa absen ulang (uji coba / demo) */
+    public function reset(Request $request): RedirectResponse
+    {
+        $deleted = $request->user()->attendances()->whereDate('date', today())->delete();
+
+        return redirect()->route('engineer.attendance.index')->with('success', $deleted
+            ? 'Absensi hari ini direset. Silakan check-in ulang.'
+            : 'Belum ada absensi hari ini untuk direset.');
+    }
+
     /* ---------------- helper ---------------- */
 
     private function validatePoint(Request $request): array

@@ -39,6 +39,7 @@ Route::middleware('auth')->group(function () {
         Route::get('attendance', [Engineer\AttendanceController::class, 'index'])->name('attendance.index');
         Route::post('attendance/check-in', [Engineer\AttendanceController::class, 'checkIn'])->name('attendance.check-in');
         Route::post('attendance/check-out', [Engineer\AttendanceController::class, 'checkOut'])->name('attendance.check-out');
+        Route::delete('attendance/today', [Engineer\AttendanceController::class, 'reset'])->name('attendance.reset');
 
         Route::get('corrections', [Engineer\CorrectionController::class, 'index'])->name('corrections.index');
         Route::post('corrections', [Engineer\CorrectionController::class, 'store'])->name('corrections.store');
