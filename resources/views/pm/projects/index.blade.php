@@ -2,7 +2,7 @@
 @section('title', 'Data Proyek')
 
 @section('content')
-<x-page-header title="Data Proyek" subtitle="Progres, sisa anggaran jam, dan keterlambatan dihitung otomatis.">
+<x-page-header title="Data Proyek" subtitle="Progres, kesehatan proyek, dan keterlambatan dihitung otomatis.">
     <x-slot:actions><a href="{{ route('pm.projects.create') }}" class="btn btn-primary">+ Tambah Proyek</a></x-slot:actions>
 </x-page-header>
 
@@ -12,11 +12,11 @@
         <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Cari kode / nama / klien...">
         <select class="input" name="status" onchange="this.form.submit()">
             @foreach (['Semua', ...\App\Models\Project::STATUSES] as $option)
-                <option @selected($status === $option)>{{ $option }}</option>
+                <option @selected($status === $option)>{{ $option === 'Semua' ? 'Semua status' : $option }}</option>
             @endforeach
         </select>
         <select class="input" name="sort" onchange="this.form.submit()">
-            @foreach (['due' => 'Tenggat terdekat', 'budget' => 'Sisa anggaran tersedikit', 'progress' => 'Progres tertinggi', 'contract' => 'Nilai kontrak terbesar', 'name' => 'Nama A–Z'] as $key => $label)
+            @foreach (['due' => 'Tenggat terdekat', 'health' => 'Paling berisiko', 'progress' => 'Progres tertinggi', 'contract' => 'Nilai kontrak terbesar', 'name' => 'Nama A–Z'] as $key => $label)
                 <option value="{{ $key }}" @selected($sort === $key)>Urutkan: {{ $label }}</option>
             @endforeach
         </select>
@@ -28,9 +28,8 @@
     <div class="space-y-4">
     @forelse ($projects as $project)
         @php
-            $b = $project->budgetInfo();
             $s = $project->scheduleInfo();
-            $progress = $project->weightedProgress();
+            $h = $project->healthInfo();
             $duration = \Illuminate\Support\Carbon::parse($project->start_date)->diffInDays(\Illuminate\Support\Carbon::parse($project->end_date));
         @endphp
 
@@ -43,50 +42,49 @@
                         <h3 class="text-lg font-black text-brand-navy">{{ $project->name }}</h3>
                         <x-pill :status="$project->status" />
                         <x-pill :status="$s['state']" />
+                        <x-pill :status="$h['status']" />
                     </div>
                     <p class="mt-1 text-sm text-brand-muted">
                         <span class="font-semibold text-slate-500">{{ $project->code }}</span>
                         · {{ $project->client->name }}
-                        · Nilai kontrak {{ rupiah($project->contract_value) }}
+                        · Kontrak {{ rupiah($project->contract_value) }}
                     </p>
                 </div>
 
-                <div class="flex shrink-0 items-center gap-2">
+                <div class="flex shrink-0 gap-2">
                     <a href="{{ route('pm.projects.show', $project) }}" class="btn btn-soft btn-sm">Detail</a>
                     <a href="{{ route('pm.projects.edit', $project) }}" class="btn btn-outline btn-sm">Ubah</a>
-                    <form method="POST" action="{{ route('pm.projects.destroy', $project) }}" class="m-0"
-                    onsubmit="return confirm('Hapus proyek {{ $project->code }} – {{ $project->name }}?\n\n{{ $project->tasks->count() }} tugas dan semua catatan jam timesheet proyek ini akan ikut TERHAPUS PERMANEN.\n\nLanjutkan?')">
+                    <form method="POST" action="{{ route('pm.projects.destroy', $project) }}" onsubmit="return confirm('Hapus proyek {{ $project->code }} – {{ $project->name }}?\n\n{{ $project->tasks->count() }} tugas dan laporan harian proyek ini akan ikut TERHAPUS PERMANEN.\n\nLanjutkan?')">
                         @csrf @method('DELETE')
                         <button class="btn btn-danger btn-sm">Hapus</button>
                     </form>
                 </div>
             </div>
 
-            {{-- ===== Baris 2: periode (satu baris, lebar penuh) ===== --}}
+            {{-- ===== Baris 2: periode ===== --}}
             <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-4 py-3">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">Periode</span>
-                <span class="whitespace-nowrap text-sm font-bold text-brand-navy">
-                    {{ tgl($project->start_date) }} <span class="text-brand-muted">→</span> {{ tgl($project->end_date) }}
-                </span>
+                <span class="whitespace-nowrap text-sm font-bold text-brand-navy">{{ tgl($project->start_date) }} <span class="text-brand-muted">→</span> {{ tgl($project->end_date) }}</span>
                 <span class="whitespace-nowrap text-xs text-brand-muted">({{ (int) $duration }} hari)</span>
             </div>
 
-            {{-- ===== Baris 3: progres & anggaran — bar penuh selebar kotak ===== --}}
+            {{-- ===== Baris 3: progres vs waktu berjalan — bar penuh selebar kartu ===== --}}
             <div class="mt-4 space-y-3">
                 <div>
                     <div class="mb-1.5 flex items-center justify-between text-xs">
                         <span class="font-bold text-slate-600">Progres pekerjaan</span>
-                        <span class="font-black text-brand-navy">{{ $progress }}%</span>
+                        <span class="font-black text-brand-navy">{{ $h['progress'] }}%</span>
                     </div>
-                    <x-bar :value="$progress" />
+                    <x-bar :value="$h['progress']" />
                 </div>
                 <div>
                     <div class="mb-1.5 flex items-center justify-between text-xs">
-                        <span class="font-bold text-slate-600">Anggaran jam terpakai · {{ jam($b['used']) }} dari {{ jam($b['budget']) }}</span>
-                        <span class="flex items-center gap-2"><span class="font-black text-brand-navy">{{ $b['pct'] }}%</span><x-pill :status="$b['state']" /></span>
+                        <span class="font-bold text-slate-600">Waktu berjalan</span>
+                        <span class="font-black text-brand-navy">{{ $h['elapsed'] }}%</span>
                     </div>
-                    <x-bar :value="$b['pct']" :state="$b['state']" />
+                    <x-bar :value="$h['elapsed']" tone="navy" />
                 </div>
+                <p class="text-xs text-brand-muted">ⓘ {{ $h['reason'] }}</p>
             </div>
         </article>
     @empty

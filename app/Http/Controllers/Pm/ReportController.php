@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Pm;
 
 use App\Http\Controllers\Controller;
+use App\Models\Overtime;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\Timesheet;
@@ -16,8 +17,9 @@ class ReportController extends Controller
 {
     public const TYPES = [
         'task' => 'Rekap Progres Tugas',
-        'timesheet' => 'Rekap Timesheet Disetujui',
-        'budget' => 'Anggaran Jam & Jadwal Proyek',
+        'timesheet' => 'Rekap Laporan Harian Disetujui',
+        'overtime' => 'Rekap Lembur Tim',
+        'project' => 'Kesehatan & Jadwal Proyek',
     ];
 
     public function index(Request $request): View
@@ -91,7 +93,8 @@ class ReportController extends Controller
     {
         return match ($f['type']) {
             'timesheet' => $this->timesheetReport($f),
-            'budget' => $this->budgetReport($f),
+            'overtime' => $this->overtimeReport($f),
+            'project' => $this->projectReport($f),
             default => $this->taskReport($f),
         };
     }
@@ -105,10 +108,10 @@ class ReportController extends Controller
                 ->orWhere(fn ($w) => $w->whereDate('due_date', '>=', $f['start'])->whereDate('due_date', '<=', $f['end'])))
             ->orderBy('project_id')->orderBy('due_date')->get();
 
-        $header = ['Proyek', 'Tugas', 'Engineer', 'Tenggat', 'Progres (%)', 'Estimasi jam', 'Jam aktual', 'Status', 'Kendala'];
+        $header = ['Proyek', 'Tugas', 'Engineer', 'Tenggat', 'Progres (%)', 'Status', 'Kendala', 'Urgensi'];
         $rows = $tasks->map(fn ($t) => [
             $t->project->name, $t->name, $t->assignee->name, $t->due_date->toDateString(),
-            $t->progress, $t->est_hours, $t->actualHours(), $t->status, $t->issue,
+            $t->progress, $t->status, $t->issue, $t->urgency,
         ])->all();
 
         return [$header, $rows];
@@ -122,33 +125,50 @@ class ReportController extends Controller
             ->when($f['project_id'], fn ($q) => $q->whereHas('task', fn ($t) => $t->where('project_id', $f['project_id'])))
             ->get()->sortBy(fn ($l) => $l->timesheet->work_date);
 
-        $header = ['No. Timesheet', 'Tanggal', 'Engineer', 'Proyek', 'Tugas', 'Aktivitas', 'Jam'];
+        $header = ['No. Laporan', 'Tanggal', 'Engineer', 'Proyek', 'Tugas', 'Aktivitas'];
         $rows = $lines->map(fn ($l) => [
             $l->timesheet->number, $l->timesheet->work_date->toDateString(), $l->timesheet->user->name,
-            $l->task->project->name, $l->task->name, $l->activity, $l->hours,
+            $l->task->project->name, $l->task->name, $l->activity,
         ])->values()->all();
 
+        return [$header, $rows];
+    }
+
+    /** Rekap lembur untuk PM: jam saja (upah hanya terlihat oleh Admin/HR & Owner) */
+    private function overtimeReport(array $f): array
+    {
+        $items = Overtime::with('user', 'project')
+            ->whereDate('work_date', '>=', $f['start'])->whereDate('work_date', '<=', $f['end'])
+            ->when($f['project_id'], fn ($q) => $q->where('project_id', $f['project_id']))
+            ->orderBy('work_date')->get();
+
+        $header = ['No. Lembur', 'Tanggal', 'Engineer', 'Proyek', 'Jenis hari', 'Jadwal', 'Jam disetujui', 'Jam realisasi', 'Status', 'Alasan'];
+        $rows = $items->map(fn ($o) => [
+            $o->number, $o->work_date->toDateString(), $o->user->name, $o->project?->name ?? '-', $o->day_type,
+            $o->timeRange(), $o->planned_hours, $o->actual_hours ?? '', $o->status, $o->reason,
+        ])->all();
+
         if ($rows) {
-            $rows[] = ['TOTAL', '', '', '', '', '', $lines->sum('hours')];
+            $rows[] = ['TOTAL', '', '', '', '', '', '', $items->where('status', Overtime::DONE)->sum('actual_hours'), '', ''];
         }
 
         return [$header, $rows];
     }
 
-    private function budgetReport(array $f): array
+    private function projectReport(array $f): array
     {
         $projects = Project::with('client', 'tasks')
             ->when($f['project_id'], fn ($q) => $q->whereKey($f['project_id']))
             ->orderBy('code')->get();
 
-        $header = ['Kode', 'Proyek', 'Klien', 'Progres berbobot (%)', 'Anggaran jam', 'Jam terpakai',
-            'Sisa jam', 'Status anggaran', 'Tenggat', 'Status jadwal', 'Estimasi denda (Rp)'];
+        $header = ['Kode', 'Proyek', 'Klien', 'Progres (%)', 'Waktu berjalan (%)', 'Kesehatan', 'Alasan',
+            'Tenggat', 'Status jadwal', 'Estimasi denda (Rp)'];
         $rows = $projects->map(function ($p) {
-            $b = $p->budgetInfo();
+            $h = $p->healthInfo();
             $s = $p->scheduleInfo();
 
-            return [$p->code, $p->name, $p->client->name, $p->weightedProgress(), $b['budget'], $b['used'],
-                $b['left'], $b['state'], $p->end_date->toDateString(), $s['state'], $s['penalty']];
+            return [$p->code, $p->name, $p->client->name, $h['progress'], $h['elapsed'], $h['status'], $h['reason'],
+                $p->end_date->toDateString(), $s['state'], $s['penalty']];
         })->all();
 
         return [$header, $rows];

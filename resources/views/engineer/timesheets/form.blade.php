@@ -1,16 +1,16 @@
 @extends('layouts.app')
-@section('title', $timesheet->exists ? 'Ubah Timesheet' : 'Timesheet Baru')
+@section('title', $timesheet->exists ? 'Ubah Laporan Harian' : 'Laporan Harian Baru')
 
 @php
     $inlineErrors = true;   // error ditampilkan per kolom, bukan ringkasan di layout
     $lines = old('lines', $timesheet->exists
-        ? $timesheet->lines->map(fn ($l) => ['task_id' => $l->task_id, 'hours' => $l->hours, 'activity' => $l->activity])->all()
-        : [['task_id' => '', 'hours' => '', 'activity' => '']]);
+        ? $timesheet->lines->map(fn ($l) => ['task_id' => $l->task_id, 'activity' => $l->activity])->all()
+        : [['task_id' => '', 'activity' => '']]);
 @endphp
 
 @section('content')
-<x-page-header :title="$timesheet->exists ? 'Ubah '.$timesheet->number : 'Timesheet baru'"
-               subtitle="Satu timesheet = satu hari kerja. Tambahkan satu baris untuk setiap tugas yang dikerjakan." />
+<x-page-header :title="$timesheet->exists ? 'Ubah '.$timesheet->number : 'Laporan harian baru'"
+               subtitle="Satu laporan = satu hari kerja. Tambahkan satu baris untuk setiap tugas yang dikerjakan." />
 
 @if ($timesheet->status === 'Ditolak' && $timesheet->review_note)
     <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"><b>Catatan PM:</b> {{ $timesheet->review_note }}</div>
@@ -42,7 +42,7 @@
             @error('lines') <p class="error mb-2">{{ $message }}</p> @enderror
             <div class="overflow-x-auto">
                 <table class="table">
-                    <thead><tr><th class="w-[38%]">Tugas *</th><th class="w-28">Jam *</th><th>Uraian aktivitas *</th><th></th></tr></thead>
+                    <thead><tr><th class="w-[40%]">Tugas *</th><th>Uraian aktivitas *</th><th></th></tr></thead>
                     <tbody id="lines">
                     @foreach ($lines as $i => $line)
                         <tr class="line-row">
@@ -54,10 +54,6 @@
                                     @endforeach
                                 </select>
                                 @error("lines.$i.task_id") <p class="error">{{ $message }}</p> @enderror
-                            </td>
-                            <td>
-                                <input class="input line-hours" type="number" step="0.5" min="0.5" max="{{ $dailyMax }}" name="lines[{{ $i }}][hours]" value="{{ $line['hours'] ?? '' }}">
-                                @error("lines.$i.hours") <p class="error">{{ $message }}</p> @enderror
                             </td>
                             <td>
                                 <input class="input" name="lines[{{ $i }}][activity]" maxlength="200" value="{{ $line['activity'] ?? '' }}" placeholder="Apa yang dikerjakan?">
@@ -78,20 +74,18 @@
             </div>
         </div>
 
-        {{-- RINGKASAN PERHITUNGAN OTOMATIS (diperbarui JavaScript saat mengetik) --}}
+        {{-- RINGKASAN (diperbarui JavaScript saat memilih tugas) --}}
         <div class="space-y-5">
             <div class="card">
-                <p class="label">Total jam timesheet (otomatis)</p>
-                <p class="text-3xl font-black text-brand-navy"><span id="total">0</span> jam</p>
-                <p class="text-xs text-brand-muted">Batas {{ $dailyMax }} jam per hari termasuk lembur</p>
-
-                <p class="label mt-5">Jam minggu ini setelah diajukan</p>
-                <p class="text-2xl font-black text-brand-navy"><span id="week">0</span> / {{ $capacity }} jam</p>
-                <p id="week-note" class="text-xs text-brand-muted"></p>
+                <p class="label">Ringkasan laporan</p>
+                <p class="text-3xl font-black text-brand-navy"><span id="total">0</span> aktivitas</p>
+                <p class="text-xs text-brand-muted">di <span id="projects">0</span> proyek</p>
+                <div id="picked" class="mt-4 space-y-2 text-sm"></div>
             </div>
-            <div class="card">
-                <p class="label">Dampak ke anggaran jam proyek (jika disetujui)</p>
-                <div id="impact" class="space-y-1 text-sm"><p class="muted">Pilih tugas dan isi jam.</p></div>
+            <div class="card border-brand-orange/30 bg-orange-50/60">
+                <p class="font-bold text-brand-navy">Bekerja di luar jam kerja?</p>
+                <p class="mt-1 text-sm text-brand-muted">Laporan harian tidak mencatat jam. Kerja setelah {{ config('nashtatrack.work_end') }} atau di hari libur diajukan lewat menu <b>Lembur</b> supaya dihitung upahnya.</p>
+                <a href="{{ route('engineer.overtimes.create') }}" class="btn btn-soft btn-sm mt-3">+ Ajukan lembur</a>
             </div>
         </div>
     </div>
@@ -103,7 +97,6 @@
         <td><select class="input line-task" name="lines[__i__][task_id]"><option value="">— pilih tugas —</option>
             @foreach ($tasks as $task)<option value="{{ $task->id }}">{{ $task->name }} · {{ $task->project->name }}</option>@endforeach
         </select></td>
-        <td><input class="input line-hours" type="number" step="0.5" min="0.5" max="{{ $dailyMax }}" name="lines[__i__][hours]"></td>
         <td><input class="input" name="lines[__i__][activity]" maxlength="200" placeholder="Apa yang dikerjakan?"></td>
         <td><button type="button" class="btn btn-danger btn-sm remove-line" aria-label="Hapus baris">×</button></td>
     </tr>
@@ -112,45 +105,22 @@
 
 @push('scripts')
 <script>
-    const taskMeta = @json($taskMeta);           // { taskId: { project, left } }
-    const weekBefore = {{ (float) $weekHours }};
-    const capacity = {{ $capacity }};
-    const dailyMax = {{ $dailyMax }};
+    const taskMeta = @json($taskMeta);           // { taskId: { project, progress } }
     const body = document.getElementById('lines');
     let nextIndex = {{ count($lines) }};
-    const fmt = n => (Math.round(n * 10) / 10).toLocaleString('id-ID');
 
     function recalc() {
-        let total = 0;
-        const perProject = {};
+        const picked = [];
         body.querySelectorAll('.line-row').forEach(row => {
-            const hours = parseFloat(row.querySelector('.line-hours').value) || 0;
             const taskId = row.querySelector('.line-task').value;
-            total += hours;
-            if (taskId && hours > 0 && taskMeta[taskId]) {
-                const p = taskMeta[taskId].project;
-                perProject[p] = perProject[p] || { hours: 0, left: taskMeta[taskId].left };
-                perProject[p].hours += hours;
-            }
+            if (taskId && taskMeta[taskId]) picked.push(taskMeta[taskId]);
         });
 
-        const totalEl = document.getElementById('total');
-        totalEl.textContent = fmt(total);
-        totalEl.parentElement.classList.toggle('text-red-600', total > dailyMax);
-
-        const week = weekBefore + total;
-        document.getElementById('week').textContent = fmt(week);
-        document.getElementById('week-note').textContent = week > capacity
-            ? 'Melebihi kapasitas, tercatat sebagai lembur.'
-            : 'Sisa kapasitas ' + fmt(capacity - week) + ' jam.';
-
-        const rows = Object.entries(perProject).map(([name, v]) => {
-            const after = v.left - v.hours;
-            return `<div class="flex justify-between gap-2"><span>${name}</span><span>sisa ${fmt(v.left)} − ${fmt(v.hours)} = <b class="${after < 0 ? 'text-red-600' : 'text-emerald-700'}">${fmt(after)} jam</b></span></div>`;
-        });
-        const warn = Object.values(perProject).some(v => v.left - v.hours < 0)
-            ? '<p class="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">Jam melebihi sisa anggaran. PM tidak dapat menyetujui sebelum anggaran ditambah.</p>' : '';
-        document.getElementById('impact').innerHTML = rows.length ? rows.join('') + warn : '<p class="muted">Pilih tugas dan isi jam.</p>';
+        document.getElementById('total').textContent = picked.length;
+        document.getElementById('projects').textContent = new Set(picked.map(t => t.project)).size;
+        document.getElementById('picked').innerHTML = picked.map(t =>
+            `<div class="flex items-center justify-between gap-2"><span class="truncate">${t.project}</span><span class="muted text-xs">progres ${t.progress}%</span></div>`
+        ).join('');
 
         body.querySelectorAll('.remove-line').forEach(btn => btn.disabled = body.children.length === 1);
     }
@@ -166,7 +136,6 @@
             recalc();
         }
     });
-    body.addEventListener('input', recalc);
     body.addEventListener('change', recalc);
     recalc();
 </script>

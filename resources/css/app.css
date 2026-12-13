@@ -20,20 +20,20 @@
 }
 
 @layer base {
-    body { @apply bg-brand-soft text-brand-ink antialiased; }
+    body { @apply text-brand-ink antialiased; }
     h1, h2, h3 { @apply text-brand-navy; }
 }
 
 /* Komponen kecil yang dipakai berulang di Blade */
 @layer components {
-    .card { @apply rounded-2xl border border-brand-line bg-white p-6 shadow-sm; }
+    .card { @apply min-w-0 rounded-3xl border border-white/80 bg-white/95 p-6 shadow-lg shadow-sky-900/5; }
     .card-title { @apply text-lg font-bold text-brand-navy; }
     .eyebrow { @apply text-[11px] font-black uppercase tracking-[0.15em] text-brand-teal; }
     .muted { @apply text-sm text-brand-muted; }
 
     .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50; }
-    .btn-primary { @apply bg-brand-orange text-white shadow-md shadow-orange-200; }
-    .btn-teal { @apply bg-brand-teal text-white; }
+    .btn-primary { @apply bg-gradient-to-r from-brand-orange to-[#ff9550] text-white shadow-md shadow-orange-200; }
+    .btn-teal { @apply bg-gradient-to-r from-brand-teal to-[#2fd1c9] text-white; }
     .btn-soft { @apply border border-teal-200 bg-teal-50 text-teal-700; }
     .btn-outline { @apply border border-brand-line bg-white text-slate-600; }
     .btn-danger { @apply border border-red-200 bg-red-50 text-red-600; }
@@ -52,3 +52,6 @@
     .nav-link { @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-white/70; }
     .nav-link.active { @apply bg-white text-brand-orange shadow-sm; }
 }
+
+/* Anak grid boleh menyusut → tabel lebar menggulir di dalam kartu, halaman tidak melebar di HP */
+.grid > * { min-width: 0; }

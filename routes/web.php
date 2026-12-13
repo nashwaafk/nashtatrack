@@ -26,7 +26,7 @@ Route::middleware('auth')->group(function () {
 
     /*
     |----------------------------------------------------------------------
-    | Engineer — tugas, timesheet (transaksi inti), absensi, koreksi
+    | Engineer — tugas, laporan harian, lembur (transaksi inti), absensi, koreksi
     |----------------------------------------------------------------------
     */
     Route::middleware('role:engineer')->prefix('engineer')->name('engineer.')->group(function () {
@@ -35,6 +35,9 @@ Route::middleware('auth')->group(function () {
         Route::put('tasks/{task}', [Engineer\TaskController::class, 'update'])->name('tasks.update');
 
         Route::resource('timesheets', Engineer\TimesheetController::class);
+
+        Route::resource('overtimes', Engineer\OvertimeController::class)->except('destroy');
+        Route::post('overtimes/{overtime}/cancel', [Engineer\OvertimeController::class, 'cancel'])->name('overtimes.cancel');
 
         Route::get('attendance', [Engineer\AttendanceController::class, 'index'])->name('attendance.index');
         Route::post('attendance/check-in', [Engineer\AttendanceController::class, 'checkIn'])->name('attendance.check-in');
@@ -47,7 +50,7 @@ Route::middleware('auth')->group(function () {
 
     /*
     |----------------------------------------------------------------------
-    | Project Manager — proyek, tugas, klien, verifikasi, persetujuan jam, laporan
+    | Project Manager — proyek, tugas, klien, verifikasi, laporan harian, persetujuan lembur, laporan
     |----------------------------------------------------------------------
     */
     Route::middleware('role:pm')->prefix('pm')->name('pm.')->group(function () {
@@ -65,23 +68,29 @@ Route::middleware('auth')->group(function () {
         Route::post('timesheets/{timesheet}/approve', [Pm\TimesheetApprovalController::class, 'approve'])->name('timesheets.approve');
         Route::post('timesheets/{timesheet}/reject', [Pm\TimesheetApprovalController::class, 'reject'])->name('timesheets.reject');
 
+        Route::get('overtimes', [Pm\OvertimeApprovalController::class, 'index'])->name('overtimes.index');
+        Route::get('overtimes/{overtime}', [Pm\OvertimeApprovalController::class, 'show'])->name('overtimes.show');
+        Route::post('overtimes/{overtime}/approve', [Pm\OvertimeApprovalController::class, 'approve'])->name('overtimes.approve');
+        Route::post('overtimes/{overtime}/reject', [Pm\OvertimeApprovalController::class, 'reject'])->name('overtimes.reject');
+
         Route::get('reports', [Pm\ReportController::class, 'index'])->name('reports.index');
         Route::get('reports/export', [Pm\ReportController::class, 'export'])->name('reports.export');
     });
 
     /*
     |----------------------------------------------------------------------
-    | Owner / Management — produktivitas karyawan
+    | Owner / Management — produktivitas karyawan, biaya lembur
     |----------------------------------------------------------------------
     */
     Route::middleware('role:owner')->prefix('owner')->name('owner.')->group(function () {
         Route::get('productivity', [Owner\ProductivityController::class, 'index'])->name('productivity.index');
         Route::get('productivity/{user}', [Owner\ProductivityController::class, 'show'])->name('productivity.show');
+        Route::get('overtimes', [Owner\OvertimeController::class, 'index'])->name('overtimes.index');
     });
 
     /*
     |----------------------------------------------------------------------
-    | Admin / HR — akun, kehadiran, koreksi presensi
+    | Admin / HR — akun, kehadiran, koreksi presensi, rekap lembur
     |----------------------------------------------------------------------
     */
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
@@ -91,5 +100,7 @@ Route::middleware('auth')->group(function () {
         Route::get('corrections/{correction}', [Admin\CorrectionController::class, 'show'])->name('corrections.show');
         Route::post('corrections/{correction}/approve', [Admin\CorrectionController::class, 'approve'])->name('corrections.approve');
         Route::post('corrections/{correction}/reject', [Admin\CorrectionController::class, 'reject'])->name('corrections.reject');
+        Route::get('overtimes', [Admin\OvertimeController::class, 'index'])->name('overtimes.index');
+        Route::get('overtimes/export', [Admin\OvertimeController::class, 'export'])->name('overtimes.export');
     });
 });

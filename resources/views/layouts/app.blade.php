@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') · NashTaTrack</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/NashTa_Logo.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         /* Notifikasi sukses (toast) di pojok kanan atas, hilang otomatis */
@@ -22,14 +23,21 @@
         @media (prefers-reduced-motion: reduce) { .nt-toast, .nt-toast i, .nt-blink { animation: none; } }
     </style>
 </head>
-<body class="min-h-screen">
+<body class="relative min-h-screen bg-gradient-to-br from-brand-soft via-[#e6f0fd] to-brand-sky bg-fixed">
+{{-- Bubble latar --}}
+<div class="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
+    <div class="absolute -left-40 top-1/3 h-[520px] w-[520px] rounded-full bg-white/30"></div>
+    <div class="absolute -right-32 -bottom-40 h-[560px] w-[560px] rounded-full bg-white/25"></div>
+    <div class="absolute right-1/4 -top-24 h-72 w-72 rounded-full bg-[#9dbff1]/25"></div>
+</div>
 @php
     $authUser = auth()->user();
     $menus = [
         'engineer' => [
             ['dashboard', 'My Workday', '⌂'],
             ['engineer.tasks.index', 'Tugas Saya', '☷'],
-            ['engineer.timesheets.index', 'Timesheet', '⧗'],
+            ['engineer.timesheets.index', 'Laporan Harian', '☰'],
+            ['engineer.overtimes.index', 'Lembur', '⧗'],
             ['engineer.attendance.index', 'Absensi', '◷'],
             ['engineer.corrections.index', 'Koreksi Presensi', '✎'],
         ],
@@ -38,28 +46,33 @@
             ['pm.projects.index', 'Proyek', '▣'],
             ['pm.clients.index', 'Klien', '◩'],
             ['pm.verification.index', 'Verifikasi Tugas', '✓'],
-            ['pm.timesheets.index', 'Persetujuan Jam', '⧗'],
-            ['pm.reports.index', 'Laporan', '⇩'],
+            ['pm.timesheets.index', 'Laporan Harian', '☰'],
+            ['pm.overtimes.index', 'Persetujuan Lembur', '⧗'],
+            ['pm.reports.index', 'Rekap & Ekspor', '⇩'],
         ],
         'owner' => [
             ['dashboard', 'Executive Dashboard', '▦'],
             ['owner.productivity.index', 'Produktivitas', '◫'],
+            ['owner.overtimes.index', 'Biaya Lembur', '⧗'],
         ],
         'admin' => [
             ['dashboard', 'Admin Dashboard', '▦'],
             ['admin.users.index', 'Akun Karyawan', '♙'],
             ['admin.attendance.index', 'Kehadiran', '◷'],
             ['admin.corrections.index', 'Koreksi Presensi', '✓'],
+            ['admin.overtimes.index', 'Rekap Lembur', '⧗'],
         ],
     ][$authUser->role];
 @endphp
 
 {{-- ===== Top bar ===== --}}
 <header class="sticky top-0 z-30 border-b border-brand-line bg-white/95 backdrop-blur">
-    <div class="h-1 bg-gradient-to-r from-brand-orange via-orange-400 to-brand-teal"></div>
+    <div class="flex h-1"><span class="w-1/2 bg-brand-orange"></span><span class="w-1/2 bg-brand-teal"></span></div>
     <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 lg:px-7">
         <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
-            <span class="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-brand-orange to-brand-teal text-lg font-black text-white">NT</span>
+            <span class="grid h-11 w-11 place-items-center rounded-xl bg-white shadow-md shadow-sky-900/10 ring-1 ring-brand-line">
+                <img src="{{ asset('images/NashTa_Logo.png') }}" alt="Logo NashTaTrack" class="h-7 w-auto">
+            </span>
             <span class="leading-tight">
                 <span class="block text-xl font-black tracking-tight"><span class="text-brand-orange">NashTa</span><span class="text-brand-teal">Track</span></span>
                 <span class="hidden text-[9px] font-extrabold tracking-[0.18em] text-slate-400 sm:block">EMPLOYEE &amp; PROJECT MONITORING</span>
@@ -81,9 +94,9 @@
     </div>
 </header>
 
-<div class="mx-auto grid max-w-[1440px] lg:grid-cols-[240px_1fr]">
+<div class="relative mx-auto grid max-w-[1440px] lg:grid-cols-[240px_1fr]">
     {{-- ===== Sidebar (desktop) / bottom nav (mobile) ===== --}}
-    <aside class="fixed inset-x-0 bottom-0 z-20 border-t border-brand-line bg-white/95 p-1.5 backdrop-blur lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:border-t-0 lg:border-r lg:bg-gradient-to-b lg:from-white lg:to-sky-100 lg:p-5">
+    <aside class="fixed inset-x-0 bottom-0 z-20 border-t border-brand-line bg-white/95 p-1.5 backdrop-blur lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:border-t-0 lg:border-r lg:bg-white/60 lg:backdrop-blur lg:p-5">
         <div class="mb-5 hidden rounded-2xl border border-brand-line bg-white p-4 lg:block">
             <p class="eyebrow">Ruang kerja aktif</p>
             <p class="mt-1 font-bold text-brand-navy">{{ $authUser->roleLabel() }}</p>
@@ -165,7 +178,6 @@
     }
 }
 </script>
-
 @stack('scripts')
 </body>
 </html>

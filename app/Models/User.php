@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\OvertimePay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -25,7 +26,7 @@ class User extends Authenticatable
     ];
 
     protected $fillable = [
-        'nik', 'name', 'email', 'username', 'phone', 'job_title',
+        'nik', 'name', 'email', 'username', 'phone', 'job_title', 'salary',
         'department', 'role', 'status', 'joined_at', 'password',
     ];
 
@@ -35,6 +36,7 @@ class User extends Authenticatable
     {
         return [
             'joined_at' => 'date',
+            'salary' => 'integer',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
@@ -55,6 +57,11 @@ class User extends Authenticatable
     public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class);
+    }
+
+    public function overtimes(): HasMany
+    {
+        return $this->hasMany(Overtime::class);
     }
 
     public function corrections(): HasMany
@@ -85,20 +92,15 @@ class User extends Authenticatable
             ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
     }
 
-    /**
-     * PERHITUNGAN OTOMATIS: total jam timesheet dalam rentang tanggal.
-     * Default = minggu berjalan, status Diajukan + Disetujui.
-     */
-    public function hoursBetween($from = null, $to = null, array $statuses = [Timesheet::SUBMITTED, Timesheet::APPROVED]): float
+    /** Lembur hari kerja minggu berjalan (batas 18 jam/minggu) */
+    public function weekOvertimeHours(): float
     {
-        $from ??= today()->startOfWeek();
-        $to ??= today()->endOfWeek();
+        return Overtime::weekWorkdayHours($this->id, today());
+    }
 
-        return (float) TimesheetLine::query()
-            ->whereHas('timesheet', fn ($q) => $q->where('user_id', $this->id)
-                ->whereIn('status', $statuses)
-                ->whereDate('work_date', '>=', $from->toDateString())
-                ->whereDate('work_date', '<=', $to->toDateString()))
-            ->sum('hours');
+    /** Upah sejam = 1/173 x gaji sebulan (PP 35/2021 Pasal 32) */
+    public function hourlyRate(): ?int
+    {
+        return OvertimePay::hourlyRate($this->salary);
     }
 }

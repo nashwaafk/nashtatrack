@@ -23,7 +23,7 @@
                 <option value="">— pilih Engineer —</option>
                 @foreach ($engineers as $engineer)
                     <option value="{{ $engineer->id }}" @selected((string) old('assignee_id', $task->assignee_id) === (string) $engineer->id)>
-                        {{ $engineer->name }} · {{ $engineer->department }} · {{ jam($engineer->hoursBetween()) }} minggu ini
+                        {{ $engineer->name }} · {{ $engineer->department }} · {{ $engineer->tasks()->where('status', '!=', 'Terverifikasi')->count() }} tugas aktif
                     </option>
                 @endforeach
             </select>
@@ -34,16 +34,6 @@
             <input class="input" type="date" id="due_date" name="due_date" value="{{ old('due_date', $task->due_date?->toDateString()) }}"
                    min="{{ $project->start_date->toDateString() }}" max="{{ $project->end_date->toDateString() }}">
             @error('due_date') <p class="error">{{ $message }}</p> @enderror
-        </div>
-        <div>
-            <label class="label" for="est_hours">Estimasi jam (bobot progres) *</label>
-            <input class="input" type="number" step="0.5" min="1" max="200" id="est_hours" name="est_hours" value="{{ old('est_hours', $task->est_hours) }}">
-            @error('est_hours') <p class="error">{{ $message }}</p> @enderror
-        </div>
-        <div>
-            <p class="label">Sisa anggaran jam proyek</p>
-            <p class="text-2xl font-black text-brand-navy">{{ jam($budget['left']) }}</p>
-            <p class="text-xs text-brand-muted">Total estimasi tugas sebaiknya tidak melebihi anggaran.</p>
         </div>
     </div>
 

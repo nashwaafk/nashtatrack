@@ -67,6 +67,11 @@ class UserController extends Controller
 
         $user->update($data);
 
+        // Gaji baru diisi → upah lembur yang belum punya nilai dihitung
+        if ($user->wasChanged('salary')) {
+            app(\App\Services\OvertimeService::class)->refreshPay($user);
+        }
+
         return redirect()->route('admin.users.index')->with('success', 'Data akun diperbarui.');
     }
 
@@ -75,8 +80,8 @@ class UserController extends Controller
         if ($user->is($request->user())) {
             return back()->with('error', 'Akun yang sedang digunakan tidak dapat dihapus.');
         }
-        if ($user->tasks()->exists() || $user->timesheets()->exists()) {
-            return back()->with('error', 'Akun memiliki riwayat tugas/timesheet. Nonaktifkan akun sebagai gantinya.');
+        if ($user->tasks()->exists() || $user->timesheets()->exists() || $user->overtimes()->exists()) {
+            return back()->with('error', 'Akun memiliki riwayat tugas/laporan harian/lembur. Nonaktifkan akun sebagai gantinya.');
         }
 
         $user->delete();

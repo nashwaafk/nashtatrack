@@ -2,12 +2,26 @@
 @section('title', 'Admin Dashboard')
 
 @section('content')
-<x-page-header title="Admin Dashboard" subtitle="Kelola akun, hak akses, kehadiran, dan permintaan koreksi presensi." />
+<x-greeting subtitle="Kelola akun, kehadiran, koreksi presensi, dan rekap lembur.">
+    <a href="{{ route('admin.overtimes.index') }}" class="btn btn-primary">Rekap lembur →</a>
+</x-greeting>
 
-<div class="mb-6 grid gap-4 md:grid-cols-3">
-    <x-metric label="Akun aktif" :value="$activeUsers" />
-    <x-metric label="Check-in hari ini" :value="$presentToday" accent="teal" />
-    <x-metric label="Koreksi menunggu" :value="$pendingCorrections->count()" accent="blue" />
+@if ($noSalaryCount)
+    <a href="{{ route('admin.users.index', ['role' => 'engineer']) }}" class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
+        <span><b>{{ $noSalaryCount }} Engineer belum diisi gajinya.</b> Upah lembur mereka belum bisa dihitung.</span>
+        <span class="font-extrabold">Lengkapi →</span>
+    </a>
+@endif
+
+<div class="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <x-metric label="Akun aktif" :value="$activeUsers" icon="users" :href="route('admin.users.index')"
+              :hint="$engineerCount.' di antaranya Engineer'" />
+    <x-metric label="Check-in hari ini" :value="$presentToday" accent="teal" icon="pin" :href="route('admin.attendance.index')"
+              :hint="max(0, $engineerCount - $presentToday).' Engineer belum absen'" />
+    <x-metric label="Koreksi menunggu" :value="$pendingCorrections->count()" accent="blue" icon="edit" cta="Tinjau"
+              :href="route('admin.corrections.index')" hint="Perlu disetujui atau ditolak" />
+    <x-metric label="Upah lembur bulan ini" :value="rupiah($monthOvertime->sum('pay_amount'))" accent="navy" icon="money" cta="Rekap"
+              :href="route('admin.overtimes.index')" :hint="jam($monthOvertime->sum('actual_hours')).' · '.$monthOvertime->count().' pengajuan selesai'" />
 </div>
 
 <div class="grid gap-5 xl:grid-cols-2">

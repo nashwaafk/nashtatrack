@@ -29,3 +29,28 @@ if (! function_exists('tgl')) {
         return $date ? Carbon::parse($date)->translatedFormat('d M Y') : '—';
     }
 }
+
+if (! function_exists('durasi')) {
+    /** 2.67 → "2 jam 40 mnt", 3 → "3 jam" */
+    function durasi(float|int|string|null $hours): string
+    {
+        $minutes = (int) round((float) $hours * 60);
+        $h = intdiv($minutes, 60);
+        $m = $minutes % 60;
+
+        return match (true) {
+            $minutes === 0 => '0 jam',
+            $m === 0 => "{$h} jam",
+            $h === 0 => "{$m} mnt",
+            default => "{$h} jam {$m} mnt",
+        };
+    }
+}
+
+if (! function_exists('bulan')) {
+    /** "2026-12" → "Desember 2026" */
+    function bulan(string $month): string
+    {
+        return Carbon::parse($month.'-01')->translatedFormat('F Y');
+    }
+}

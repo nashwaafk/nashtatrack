@@ -4,11 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
+use App\Models\Overtime;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\Timesheet;
-use App\Models\TimesheetLine;
 use App\Models\User;
+use App\Services\OvertimeService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -20,6 +21,7 @@ class DashboardController extends Controller
     public function __invoke(Request $request): View
     {
         $user = $request->user();
+        app(OvertimeService::class)->syncPast();
 
         return match ($user->role) {
             'engineer' => $this->engineer($user),
@@ -44,9 +46,11 @@ class DashboardController extends Controller
                 && $t->due_date->lte(today()->addDays(3)))->count(),
             'issueCount' => $active->whereNotNull('issue')->count(),
             'priorityTasks' => $active->sortBy('due_date')->take(3),
-            'weekHours' => $user->hoursBetween(),
-            'weekApproved' => $user->hoursBetween(statuses: [Timesheet::APPROVED]),
-            'capacity' => config('nashtatrack.week_capacity'),
+            'weekOvertime' => $user->weekOvertimeHours(),
+            'maxWeekly' => config('nashtatrack.overtime.max_weekly'),
+            'nextOvertime' => $user->overtimes()->whereIn('status', [Overtime::SUBMITTED, Overtime::APPROVED])
+                ->whereDate('work_date', '>=', today()->toDateString())->orderBy('work_date')->first(),
+            'monthOvertime' => $user->overtimes()->inMonth(today()->format('Y-m'))->where('status', Overtime::DONE)->get(),
             'attendance' => $user->attendances()->whereDate('date', today())->first(),
         ]);
     }
@@ -60,10 +64,10 @@ class DashboardController extends Controller
         return view('dashboard.pm', [
             'waitingTasks' => Task::with('project', 'assignee')->where('status', Task::WAITING)->get(),
             'submittedTimesheets' => Timesheet::with('user', 'lines.task.project')->where('status', Timesheet::SUBMITTED)->orderBy('work_date')->get(),
+            'submittedOvertimes' => Overtime::with('user', 'project')->where('status', Overtime::SUBMITTED)->orderBy('work_date')->get(),
             'projects' => $projects,
-            'riskyCount' => $projects->filter(fn ($p) => $p->scheduleInfo()['late'] > 0 || $p->budgetInfo()['state'] !== 'Aman')->count(),
-            'lateCount' => $projects->filter(fn ($p) => $p->scheduleInfo()['late'] > 0)->count(),
-            'lowBudgetCount' => $projects->filter(fn ($p) => $p->budgetInfo()['state'] !== 'Aman')->count(),
+            'criticalCount' => $projects->filter(fn ($p) => $p->healthInfo()['status'] === 'Kritis')->count(),
+            'watchCount' => $projects->filter(fn ($p) => $p->healthInfo()['status'] === 'Perlu perhatian')->count(),
             'issueCount' => $issues->count(),
             'highIssueCount' => $issues->where('urgency', 'Tinggi')->count(),
             'issues' => $issues->take(5),
@@ -77,9 +81,8 @@ class DashboardController extends Controller
 
         return view('dashboard.owner', [
             'projects' => $projects,
-            'portfolioProgress' => Project::weighted($tasks),
-            'monthHours' => (float) TimesheetLine::whereHas('timesheet', fn ($q) => $q->where('status', Timesheet::APPROVED)
-                ->whereDate('work_date', '>=', today()->startOfMonth()))->sum('hours'),
+            'portfolioProgress' => Project::averageProgress($tasks),
+            'monthOvertime' => Overtime::inMonth(today()->format('Y-m'))->where('status', Overtime::DONE)->get(),
             'totalPenalty' => $projects->sum(fn ($p) => $p->scheduleInfo()['penalty']),
             'lateProjects' => $projects->filter(fn ($p) => $p->scheduleInfo()['late'] > 0)->count(),
             'verified' => $tasks->where('status', Task::VERIFIED)->count(),
@@ -97,6 +100,8 @@ class DashboardController extends Controller
             'presentToday' => Attendance::query()->whereDate('date', today())->whereNotNull('check_in')
                 ->whereHas('user', fn ($q) => $q->where('role', 'engineer'))->count(),
             'pendingCorrections' => AttendanceCorrection::with('user')->where('status', 'Menunggu')->latest()->get(),
+            'monthOvertime' => Overtime::inMonth(today()->format('Y-m'))->where('status', Overtime::DONE)->get(),
+            'noSalaryCount' => User::engineers()->whereNull('salary')->count(),
             'recentUsers' => User::latest()->take(5)->get(),
         ]);
     }

@@ -16,7 +16,7 @@
             ['nik', 'NIK internal *', 'text', 'NST-007'],
             ['name', 'Nama lengkap *', 'text', ''],
             ['email', 'Email *', 'email', 'nama@nashtatrack.demo'],
-            ['username', 'Username *', 'text', 'nama panggilan'],
+            ['username', 'Username *', 'text', 'nama.belakang'],
             ['phone', 'Telepon', 'text', '0812-xxxx-xxxx'],
             ['job_title', 'Jabatan *', 'text', ''],
         ];
@@ -38,6 +38,14 @@
                     <option @selected(old('department', $user->department) === $d)>{{ $d }}</option>
                 @endforeach
             </select>
+        </div>
+        <div>
+            <label class="label" for="salary">Gaji sebulan (Rp)</label>
+            <input class="input" type="text" inputmode="numeric" id="salary" name="salary" placeholder="8650000"
+                   value="{{ old('salary', $user->salary) }}" data-salary>
+            <p class="mt-1 text-xs text-brand-muted">Gaji pokok + tunjangan tetap. Upah lembur per jam = 1/173 × gaji
+                → <b id="salary-hint">{{ $user->salary ? rupiah($user->hourlyRate()) : 'Rp 0' }}</b>/jam.</p>
+            @error('salary') <p class="error">{{ $message }}</p> @enderror
         </div>
         <div>
             <label class="label" for="joined_at">Tanggal bergabung *</label>
@@ -80,3 +88,18 @@
     </div>
 </form>
 @endsection
+
+@push('scripts')
+<script>
+{
+    // Pratinjau upah sejam = gaji ÷ 173 (PP 35/2021 Pasal 32)
+    const input = document.querySelector('[data-salary]');
+    const hint = document.getElementById('salary-hint');
+    const update = () => {
+        const salary = parseInt((input.value || '').replace(/\D/g, ''), 10) || 0;
+        hint.textContent = 'Rp ' + Math.round(salary / {{ config('nashtatrack.overtime.hourly_divisor') }}).toLocaleString('id-ID');
+    };
+    input.addEventListener('input', update);
+}
+</script>
+@endpush

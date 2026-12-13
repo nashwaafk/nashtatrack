@@ -7,12 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TimesheetLine extends Model
 {
-    protected $fillable = ['timesheet_id', 'task_id', 'hours', 'activity'];
-
-    protected function casts(): array
-    {
-        return ['hours' => 'float'];
-    }
+    protected $fillable = ['timesheet_id', 'task_id', 'activity'];
 
     public function timesheet(): BelongsTo
     {

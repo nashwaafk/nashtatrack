@@ -3,14 +3,13 @@
 namespace App\Http\Controllers\Pm;
 
 use App\Http\Controllers\Controller;
-use App\Models\Project;
 use App\Models\Timesheet;
 use App\Services\TimesheetApprovalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** TRANSAKSI INTI — sisi PM: menyetujui / menolak timesheet */
+/** LAPORAN HARIAN — sisi PM: menyetujui / menolak timesheet (tanpa jam) */
 class TimesheetApprovalController extends Controller
 {
     public function __construct(private TimesheetApprovalService $service)
@@ -33,15 +32,11 @@ class TimesheetApprovalController extends Controller
             ->when($sort === 'old', fn ($query) => $query->orderBy('work_date'), fn ($query) => $query->orderByDesc('work_date'))
             ->get();
 
-        if ($sort === 'hours') {
-            $timesheets = $timesheets->sortByDesc(fn ($t) => $t->totalHours());
-        }
-
         return view('pm.timesheets.index', [
             'timesheets' => $timesheets,
             'q' => $q, 'status' => $status, 'sort' => $sort,
             'waitingCount' => Timesheet::where('status', Timesheet::SUBMITTED)->count(),
-            'lowBudgetCount' => Project::all()->filter(fn ($p) => $p->budgetInfo()['state'] !== 'Aman')->count(),
+            'rejectedCount' => Timesheet::where('status', Timesheet::REJECTED)->count(),
         ]);
     }
 
@@ -50,13 +45,7 @@ class TimesheetApprovalController extends Controller
         abort_if($timesheet->status === Timesheet::DRAFT, 404);
         $timesheet->load('user', 'reviewer', 'lines.task.project');
 
-        $impact = $timesheet->projectImpact();
-
-        return view('pm.timesheets.show', [
-            'timesheet' => $timesheet,
-            'impact' => $impact,
-            'blocked' => $impact->contains(fn ($row) => $row['after'] < 0),
-        ]);
+        return view('pm.timesheets.show', ['timesheet' => $timesheet]);
     }
 
     public function approve(Request $request, Timesheet $timesheet): RedirectResponse
@@ -66,8 +55,8 @@ class TimesheetApprovalController extends Controller
         $this->service->approve($timesheet, $request->user(), $data['review_note'] ?? null);
 
         // Disetujui dari dashboard → kembali ke dashboard
-        return redirect()->route($request->input('from') === 'dashboard' ? 'dashboard' : 'pm.timesheets.index')->with('success',
-            "{$timesheet->number} disetujui. Anggaran jam proyek berkurang ".jam($timesheet->totalHours()).'.');
+        return redirect()->route($request->input('from') === 'dashboard' ? 'dashboard' : 'pm.timesheets.index')
+            ->with('success', "{$timesheet->number} disetujui.");
     }
 
     public function reject(Request $request, Timesheet $timesheet): RedirectResponse

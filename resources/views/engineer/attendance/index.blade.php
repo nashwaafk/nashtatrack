@@ -68,6 +68,19 @@
                 <div><small>Pulang</small><span>{{ \App\Models\Attendance::hm($today?->check_out) }}</span></div>
             </div>
         </div>
+
+        {{-- Lembur hari ini (jika ada) --}}
+        @if ($overtimeToday)
+            <a href="{{ route('engineer.overtimes.show', $overtimeToday) }}"
+               class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800">
+                @if ($overtimeToday->status === 'Selesai')
+                    <span>⧗ Lembur {{ $overtimeToday->timeRange() }} terealisasi <b>{{ durasi($overtimeToday->actual_hours) }}</b></span>
+                @else
+                    <span>⧗ Lembur disetujui <b>{{ $overtimeToday->timeRange() }}</b> — check-out <b>setelah</b> lembur selesai agar jamnya terhitung.</span>
+                @endif
+                <span class="font-extrabold">Detail →</span>
+            </a>
+        @endif
         @error('latitude') <p class="error mt-3">{{ $message }}</p> @enderror
 
         {{-- 3. Peta Google Maps + alamat --}}

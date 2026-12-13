@@ -25,7 +25,6 @@ class TaskController extends Controller
                 ->orWhereHas('project', fn ($p) => $p->where('name', 'like', "%{$q}%"))))
             ->when($status !== 'Semua', fn ($query) => $query->where('status', $status))
             ->when($sort === 'progress', fn ($query) => $query->orderByDesc('progress'))
-            ->when($sort === 'est', fn ($query) => $query->orderByDesc('est_hours'))
             ->when($sort === 'name', fn ($query) => $query->orderBy('name'))
             ->orderBy('due_date')
             ->get();

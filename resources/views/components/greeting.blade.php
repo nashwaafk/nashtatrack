@@ -29,7 +29,9 @@
                 <span class="nt-blink h-1.5 w-1.5 rounded-full bg-brand-teal"></span>
                 <span data-live-clock>{{ now()->format('H:i:s') }}</span> WIB
             </span>
-            {{ $slot }}
+            @if ($slot->isNotEmpty())
+                <div class="flex flex-wrap gap-2 md:justify-end">{{ $slot }}</div>
+            @endif
         </div>
     </div>
 </div>

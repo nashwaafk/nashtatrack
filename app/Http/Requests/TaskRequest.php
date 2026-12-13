@@ -28,7 +28,6 @@ class TaskRequest extends FormRequest
             'due_date' => ['required', 'date',
                 'after_or_equal:'.$project->start_date->toDateString(),
                 'before_or_equal:'.$project->end_date->toDateString()],
-            'est_hours' => ['required', 'numeric', 'min:1', 'max:200'],
             'description' => ['nullable', 'string', 'max:500'],
         ];
     }

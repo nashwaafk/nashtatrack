@@ -1,12 +1,14 @@
-@props(['value' => 0, 'state' => null])
+@props(['value' => 0, 'tone' => null])
 
 @php
     $pct = max(0, min(100, (float) $value));
-    // state dipakai untuk bar anggaran: Aman (teal), Menipis (kuning), selain itu merah
-    $color = match ($state) {
+    // tone: null = gradasi oranye→teal (progres), selain itu warna solid
+    $color = match ($tone) {
         null => 'bg-gradient-to-r from-brand-orange to-brand-teal',
-        'Aman' => 'bg-brand-teal',
-        'Menipis' => 'bg-amber-400',
+        'teal' => 'bg-brand-teal',
+        'amber' => 'bg-amber-400',
+        'navy' => 'bg-brand-navy/70',
+        'slate' => 'bg-slate-300',
         default => 'bg-brand-red',
     };
 @endphp

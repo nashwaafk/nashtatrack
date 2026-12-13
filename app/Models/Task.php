@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property \Illuminate\Support\Carbon $due_date
+ */
 class Task extends Model
 {
     public const ASSIGNED = 'Ditugaskan';
@@ -17,7 +20,7 @@ class Task extends Model
     public const STATUSES = [self::ASSIGNED, self::IN_PROGRESS, self::WAITING, self::REVISION, self::VERIFIED];
 
     protected $fillable = [
-        'project_id', 'assignee_id', 'name', 'description', 'due_date', 'est_hours',
+        'project_id', 'assignee_id', 'name', 'description', 'due_date',
         'progress', 'status', 'issue', 'urgency', 'evidence_path', 'review_note', 'last_activity_at',
     ];
 
@@ -26,7 +29,6 @@ class Task extends Model
         return [
             'due_date' => 'date',
             'last_activity_at' => 'date',
-            'est_hours' => 'float',
             'progress' => 'integer',
         ];
     }
@@ -44,14 +46,6 @@ class Task extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(TimesheetLine::class);
-    }
-
-    /** Jam aktual = Σ jam timesheet DISETUJUI untuk tugas ini */
-    public function actualHours(): float
-    {
-        return (float) $this->lines()
-            ->whereHas('timesheet', fn ($q) => $q->where('status', Timesheet::APPROVED))
-            ->sum('hours');
     }
 
     public function isOverdue(): bool

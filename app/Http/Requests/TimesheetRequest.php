@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Validasi transaksi timesheet (fitur wajib 08).
+ * Validasi laporan harian / timesheet (fitur wajib 08).
  */
 class TimesheetRequest extends FormRequest
 {
@@ -20,7 +20,6 @@ class TimesheetRequest extends FormRequest
 
     public function rules(): array
     {
-        $max = config('nashtatrack.daily_max');
         $earliest = today()->subDays(config('nashtatrack.backdate_days'))->toDateString();
 
         return [
@@ -34,7 +33,6 @@ class TimesheetRequest extends FormRequest
                 'required', 'integer', 'distinct',
                 Rule::exists('tasks', 'id')->where('assignee_id', $this->user()->id)->whereNot('status', Task::VERIFIED),
             ],
-            'lines.*.hours' => ['required', 'numeric', 'min:0.5', "max:{$max}", 'multiple_of:0.5'],
             'lines.*.activity' => ['required', 'string', 'min:5', 'max:200'],
         ];
     }
@@ -44,13 +42,12 @@ class TimesheetRequest extends FormRequest
         return [
             'work_date.before_or_equal' => 'Tanggal kerja tidak boleh di masa depan.',
             'work_date.after_or_equal' => 'Timesheet hanya dapat diisi maksimal '.config('nashtatrack.backdate_days').' hari ke belakang.',
-            'lines.*.task_id.distinct' => 'Tugas yang sama tidak boleh muncul di dua baris. Gabungkan jamnya.',
+            'lines.*.task_id.distinct' => 'Tugas yang sama tidak boleh muncul di dua baris. Gabungkan aktivitasnya.',
             'lines.*.task_id.exists' => 'Tugas tidak valid atau sudah terverifikasi.',
-            'lines.*.hours.multiple_of' => 'Jam harus kelipatan 0,5.',
         ];
     }
 
-    /** Aturan tambahan: total jam per hari tidak boleh melebihi batas */
+    /** Aturan tambahan: satu laporan per tanggal */
     public function after(): array
     {
         return [
@@ -62,13 +59,6 @@ class TimesheetRequest extends FormRequest
                     ->exists();
                 if ($duplicate) {
                     $validator->errors()->add('work_date', 'Sudah ada timesheet untuk tanggal ini. Silakan ubah timesheet tersebut.');
-                }
-
-                $total = collect($this->input('lines', []))->sum(fn ($l) => (float) ($l['hours'] ?? 0));
-                $max = config('nashtatrack.daily_max');
-
-                if ($total > $max) {
-                    $validator->errors()->add('lines', 'Total jam '.jam($total)." melebihi batas {$max} jam per hari.");
                 }
             },
         ];

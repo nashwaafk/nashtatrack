@@ -29,8 +29,8 @@ class ProjectController extends Controller
 
         // Urutan berdasarkan nilai hasil perhitungan dilakukan di collection
         $projects = match ($sort) {
-            'budget' => $projects->sortBy(fn ($p) => $p->budgetInfo()['left']),
-            'progress' => $projects->sortByDesc(fn ($p) => $p->weightedProgress()),
+            'health' => $projects->sortBy(fn ($p) => ['Kritis' => 0, 'Perlu perhatian' => 1, 'Sehat' => 2, 'Belum mulai' => 3, 'Selesai' => 4][$p->healthInfo()['status']]),
+            'progress' => $projects->sortByDesc(fn ($p) => $p->progress()),
             'contract' => $projects->sortByDesc('contract_value'),
             'name' => $projects->sortBy('name'),
             default => $projects->sortBy('end_date'),
@@ -45,7 +45,7 @@ class ProjectController extends Controller
             'project' => new Project([
                 'code' => Project::nextCode(), 'status' => 'Direncanakan',
                 'start_date' => today(), 'end_date' => today()->addMonths(2),
-                'budget_hours' => 80, 'contract_value' => 0,
+                'contract_value' => 0,
             ]),
             'clients' => Client::orderBy('name')->get(),
         ]);
@@ -64,9 +64,9 @@ class ProjectController extends Controller
 
         return view('pm.projects.show', [
             'project' => $project,
-            'budget' => $project->budgetInfo(),
             'schedule' => $project->scheduleInfo(),
-            'progress' => $project->weightedProgress(),
+            'health' => $project->healthInfo(),
+            'overtimeHours' => (float) $project->overtimes()->where('status', \App\Models\Overtime::DONE)->sum('actual_hours'),
         ]);
     }
 
@@ -85,26 +85,19 @@ class ProjectController extends Controller
         return redirect()->route('pm.projects.show', $project)->with('success', 'Perubahan proyek disimpan.');
     }
 
-       public function destroy(Project $project): RedirectResponse
+    public function destroy(Project $project): RedirectResponse
     {
         $taskIds = $project->tasks()->pluck('id');
 
-        // Hapus berantai dalam satu transaksi: baris timesheet → timesheet kosong → tugas → proyek
         \Illuminate\Support\Facades\DB::transaction(function () use ($project, $taskIds) {
             $timesheetIds = \App\Models\TimesheetLine::whereIn('task_id', $taskIds)->pluck('timesheet_id')->unique();
-
-            // 1. Hapus hanya baris jam kerja milik tugas di proyek ini
             \App\Models\TimesheetLine::whereIn('task_id', $taskIds)->delete();
-
-            // 2. Timesheet yang jadi kosong ikut dihapus (yang masih berisi proyek lain tetap aman)
             \App\Models\Timesheet::whereIn('id', $timesheetIds)->whereDoesntHave('lines')->delete();
-
-            // 3. Hapus tugas, lalu proyeknya
             $project->tasks()->delete();
             $project->delete();
         });
 
         return redirect()->route('pm.projects.index')
-            ->with('success', "Proyek {$project->code} beserta {$taskIds->count()} tugas dan catatan jam timesheet-nya dihapus.");
+            ->with('success', "Proyek {$project->code} beserta {$taskIds->count()} tugas dan laporan hariannya dihapus.");
     }
 }

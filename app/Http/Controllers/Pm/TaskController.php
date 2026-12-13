@@ -19,10 +19,8 @@ class TaskController extends Controller
             'project' => $project,
             'task' => new Task([
                 'due_date' => $project->end_date->lt(today()) ? $project->end_date : today()->addWeek()->min($project->end_date),
-                'est_hours' => 8,
             ]),
             'engineers' => User::engineers()->orderBy('name')->get(),
-            'budget' => $project->budgetInfo(),
         ]);
     }
 
@@ -43,7 +41,6 @@ class TaskController extends Controller
             'project' => $project,
             'task' => $task,
             'engineers' => User::engineers()->orderBy('name')->get(),
-            'budget' => $project->budgetInfo(),
         ]);
     }
 
@@ -57,7 +54,7 @@ class TaskController extends Controller
     public function destroy(Project $project, Task $task): RedirectResponse
     {
         if ($task->lines()->exists()) {
-            return back()->with('error', 'Tugas sudah memiliki catatan jam di timesheet sehingga tidak dapat dihapus.');
+            return back()->with('error', 'Tugas sudah tercatat di laporan harian sehingga tidak dapat dihapus.');
         }
         if ($task->status === Task::VERIFIED) {
             return back()->with('error', 'Tugas terverifikasi tidak dapat dihapus.');

@@ -52,13 +52,6 @@
             @error('end_date') <p class="error">{{ $message }}</p> @enderror
         </div>
         <div>
-            <label class="label" for="budget_hours">Anggaran jam kerja (man-hour) *</label>
-            <input class="input" type="number" min="1" id="budget_hours" name="budget_hours" value="{{ old('budget_hours', $project->budget_hours) }}">
-            <p class="mt-1 text-xs text-brand-muted">Berfungsi seperti "stok": berkurang otomatis setiap timesheet disetujui.
-                @if ($project->exists) Terpakai saat ini: <b>{{ jam($project->usedHours()) }}</b>. @endif</p>
-            @error('budget_hours') <p class="error">{{ $message }}</p> @enderror
-        </div>
-        <div>
             <label class="label" for="contract_value">Nilai kontrak (Rp) *</label>
             <input class="input" type="number" min="0" step="1000000" id="contract_value" name="contract_value" value="{{ old('contract_value', $project->contract_value) }}">
             <p class="mt-1 text-xs text-brand-muted">Dasar estimasi denda keterlambatan 1‰ per hari.</p>

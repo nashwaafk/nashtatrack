@@ -5,10 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Collection;
 
 /**
- * TRANSAKSI INTI (fitur wajib 04)
+ * LAPORAN HARIAN (timesheet tanpa jam): catatan aktivitas Engineer per hari.
  * Status: Draft → Diajukan → Disetujui | Ditolak (diperbaiki lalu diajukan ulang)
  */
 class Timesheet extends Model
@@ -59,36 +58,10 @@ class Timesheet extends Model
         return $this->hasMany(TimesheetLine::class);
     }
 
-    /** TOTAL otomatis = Σ jam baris detail */
-    public function totalHours(): float
-    {
-        $lines = $this->relationLoaded('lines') ? $this->lines : $this->lines()->get();
-
-        return (float) $lines->sum('hours');
-    }
-
     /** Engineer hanya boleh mengubah timesheet Draft atau Ditolak */
     public function isEditable(): bool
     {
         return in_array($this->status, [self::DRAFT, self::REJECTED], true);
-    }
-
-    /**
-     * Dampak ke anggaran jam per proyek jika timesheet ini disetujui:
-     * [project, hours, left, after]
-     */
-    public function projectImpact(): Collection
-    {
-        $this->loadMissing('lines.task.project');
-
-        return $this->lines->groupBy(fn ($line) => $line->task->project_id)
-            ->map(function ($lines) {
-                $project = $lines->first()->task->project;
-                $hours = (float) $lines->sum('hours');
-                $left = $project->budgetInfo()['left'];
-
-                return ['project' => $project, 'hours' => $hours, 'left' => $left, 'after' => $left - $hours];
-            })->values();
     }
 
     public function projectNames(): string

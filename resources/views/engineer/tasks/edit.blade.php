@@ -58,10 +58,13 @@
 
     <div class="space-y-5">
         <div class="card">
-            <h2 class="card-title">Jam kerja tercatat</h2>
-            <p class="mt-2 text-3xl font-black text-brand-navy">{{ jam($task->actualHours()) }}</p>
-            <p class="muted">dari estimasi {{ jam($task->est_hours) }} · dihitung otomatis dari timesheet yang disetujui PM</p>
-            <a href="{{ route('engineer.timesheets.create') }}" class="btn btn-soft btn-sm mt-4">Catat jam di Timesheet →</a>
+            <h2 class="card-title">Catatan aktivitas</h2>
+            <p class="mt-2 text-3xl font-black text-brand-navy">{{ $task->lines()->count() }}×</p>
+            <p class="muted">tugas ini tercatat di laporan harian · terakhir dikerjakan {{ tgl($task->last_activity_at) }}</p>
+            <div class="mt-4 flex flex-wrap gap-2">
+                <a href="{{ route('engineer.timesheets.create') }}" class="btn btn-soft btn-sm">Catat di laporan harian →</a>
+                <a href="{{ route('engineer.overtimes.create') }}" class="btn btn-outline btn-sm">Ajukan lembur</a>
+            </div>
         </div>
         @if ($task->review_note)
             <div class="card border-amber-200 bg-amber-50">

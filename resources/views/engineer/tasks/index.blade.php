@@ -14,7 +14,7 @@
             @endforeach
         </select>
         <select class="input md:w-60" name="sort" onchange="this.form.submit()">
-            @foreach (['due' => 'Tenggat terdekat', 'progress' => 'Progres tertinggi', 'est' => 'Estimasi jam terbesar', 'name' => 'Nama A–Z'] as $key => $label)
+            @foreach (['due' => 'Tenggat terdekat', 'progress' => 'Progres tertinggi', 'name' => 'Nama A–Z'] as $key => $label)
                 <option value="{{ $key }}" @selected($sort === $key)>Urutkan: {{ $label }}</option>
             @endforeach
         </select>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Engineer;
 
 use App\Http\Controllers\Controller;
+use App\Services\OvertimeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -15,11 +16,18 @@ use Illuminate\View\View;
  */
 class AttendanceController extends Controller
 {
+    public function __construct(private OvertimeService $overtimes)
+    {
+    }
+
     public function index(Request $request): View
     {
         return view('engineer.attendance.index', [
             'today' => $request->user()->attendances()->whereDate('date', today())->first(),
             'history' => $request->user()->attendances()->orderByDesc('date')->take(10)->get(),
+            // Lembur disetujui hari ini → diingatkan agar check-out setelah lembur selesai
+            'overtimeToday' => $request->user()->overtimes()->whereDate('work_date', today())
+                ->whereIn('status', [\App\Models\Overtime::APPROVED, \App\Models\Overtime::DONE])->first(),
         ]);
     }
 
@@ -71,13 +79,23 @@ class AttendanceController extends Controller
             'out_address' => $address,
         ]);
 
-        return back()->with('success', 'Check-out tercatat pukul '.now()->format('H:i').' di '.Str::limit($address, 60).'.');
+        // Lembur yang disetujui untuk hari ini langsung dihitung realisasinya
+        $this->overtimes->realizeFor($request->user()->id, today());
+
+        $message = 'Check-out tercatat pukul '.now()->format('H:i').' di '.Str::limit($address, 60).'.';
+        $overtime = $request->user()->overtimes()->whereDate('work_date', today())->where('status', \App\Models\Overtime::DONE)->first();
+        if ($overtime) {
+            $message .= ' Lembur '.$overtime->number.' terealisasi '.durasi($overtime->actual_hours).'.';
+        }
+
+        return back()->with('success', $message);
     }
 
     /** Reset absensi hari ini agar bisa absen ulang (uji coba / demo) */
     public function reset(Request $request): RedirectResponse
     {
         $deleted = $request->user()->attendances()->whereDate('date', today())->delete();
+        $this->overtimes->realizeFor($request->user()->id, today());   // realisasi lembur dibatalkan
 
         return redirect()->route('engineer.attendance.index')->with('success', $deleted
             ? 'Absensi hari ini direset. Silakan check-in ulang.'

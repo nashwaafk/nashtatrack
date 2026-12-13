@@ -2,16 +2,18 @@
 @section('title', 'Executive Dashboard')
 
 @section('content')
-<x-page-header title="Executive Dashboard" subtitle="Gambaran portofolio proyek dan progres pekerjaan dalam satu tampilan.">
-    <x-slot:actions>
-        <a href="{{ route('owner.productivity.index') }}" class="btn btn-primary">Lihat produktivitas →</a>
-    </x-slot:actions>
-</x-page-header>
+<x-greeting subtitle="Gambaran portofolio proyek, progres pekerjaan, dan biaya lembur.">
+    <a href="{{ route('owner.overtimes.index') }}" class="btn btn-primary">Biaya lembur →</a>
+    <a href="{{ route('owner.productivity.index') }}" class="btn btn-outline">Produktivitas</a>
+</x-greeting>
 
 <div class="mb-6 grid gap-4 md:grid-cols-3">
-    <x-metric label="Progres berbobot portofolio" :value="$portfolioProgress.'%'" />
-    <x-metric label="Jam kerja disetujui (bulan ini)" :value="jam($monthHours)" accent="teal" />
-    <x-metric label="Estimasi denda keterlambatan" :value="rupiah($totalPenalty)" accent="red" />
+    <x-metric label="Progres portofolio" :value="$portfolioProgress.'%'" icon="chart"
+              :hint="$verified.' dari '.$taskCount.' tugas terverifikasi'" />
+    <x-metric label="Biaya lembur (bulan ini)" :value="rupiah($monthOvertime->sum('pay_amount'))" accent="teal" icon="money"
+              :href="route('owner.overtimes.index')" :hint="jam($monthOvertime->sum('actual_hours')).' lembur terealisasi'" />
+    <x-metric label="Estimasi denda keterlambatan" :value="rupiah($totalPenalty)" accent="red" icon="money"
+              :hint="$lateProjects.' proyek melewati tenggat'" />
 </div>
 
 <div class="grid gap-5 xl:grid-cols-[1.15fr_.85fr]">
@@ -19,7 +21,7 @@
         <div class="card">
             <h2 class="card-title mb-2">Portfolio Performance</h2>
             @foreach ($projects as $project)
-                @php $progress = $project->weightedProgress(); @endphp
+                @php $progress = $project->progress(); @endphp
                 <div class="grid grid-cols-[1fr_60px] items-center gap-3 border-b border-slate-100 py-3 last:border-0">
                     <div>
                         <div class="flex justify-between text-sm">

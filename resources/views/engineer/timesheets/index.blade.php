@@ -1,10 +1,10 @@
 @extends('layouts.app')
-@section('title', 'Timesheet')
+@section('title', 'Laporan Harian')
 
 @section('content')
-<x-page-header title="Timesheet Harian" subtitle="Catat jam kerja per tugas setiap hari, lalu ajukan ke Project Manager.">
+<x-page-header title="Laporan Harian" subtitle="Catat aktivitas per tugas setiap hari, lalu ajukan ke Project Manager.">
     <x-slot:actions>
-        <a href="{{ route('engineer.timesheets.create') }}" class="btn btn-primary">+ Buat timesheet</a>
+        <a href="{{ route('engineer.timesheets.create') }}" class="btn btn-primary">+ Buat laporan</a>
     </x-slot:actions>
 </x-page-header>
 
@@ -28,50 +28,34 @@
 
         <div class="overflow-x-auto">
             <table class="table">
-                <thead>
-                    <tr>
-                        <th>No.</th>
-                        <th>Tanggal</th>
-                        <th>Baris</th>
-                        <th>Total jam</th>
-                        <th class="text-center">Status</th>
-                        <th class="text-center">Aksi</th>
-                    </tr>
-                </thead>
+                <thead><tr><th>No.</th><th>Tanggal</th><th>Aktivitas</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
                 @forelse ($timesheets as $ts)
                     <tr>
                         <td class="font-bold">{{ $ts->number }}</td>
-                        <td class="whitespace-nowrap">{{ tgl($ts->work_date) }}</td>
+                        <td>{{ tgl($ts->work_date) }}</td>
                         <td>{{ $ts->lines->count() }} tugas</td>
-                        <td class="font-bold">{{ jam($ts->totalHours()) }}</td>
-
-                        {{-- Status: di tengah, catatan penolakan di bawahnya --}}
-                        <td class="text-center">
+                        <td>
                             <x-pill :status="$ts->status" />
                             @if ($ts->status === 'Ditolak' && $ts->review_note)
-                                <p class="mx-auto mt-1.5 max-w-[14rem] text-xs leading-snug text-red-600">{{ $ts->review_note }}</p>
+                                <p class="mt-1 text-xs text-red-600">{{ $ts->review_note }}</p>
                             @endif
                         </td>
-
-                        {{-- Aksi: tombol berjajar di tengah --}}
-                        <td>
-                            <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
-                                <a href="{{ route('engineer.timesheets.show', $ts) }}" class="btn btn-soft btn-sm">Detail</a>
-                                @if ($ts->isEditable())
-                                    <a href="{{ route('engineer.timesheets.edit', $ts) }}" class="btn btn-outline btn-sm">{{ $ts->status === 'Ditolak' ? 'Perbaiki' : 'Ubah' }}</a>
-                                @endif
-                                @if ($ts->status === 'Draft')
-                                    <form method="POST" action="{{ route('engineer.timesheets.destroy', $ts) }}" class="m-0" onsubmit="return confirm('Hapus draft {{ $ts->number }}?')">
-                                        @csrf @method('DELETE')
-                                        <button class="btn btn-danger btn-sm">Hapus</button>
-                                    </form>
-                                @endif
-                            </div>
+                        <td class="space-x-1 whitespace-nowrap">
+                            <a href="{{ route('engineer.timesheets.show', $ts) }}" class="btn btn-soft btn-sm">Detail</a>
+                            @if ($ts->isEditable())
+                                <a href="{{ route('engineer.timesheets.edit', $ts) }}" class="btn btn-outline btn-sm">{{ $ts->status === 'Ditolak' ? 'Perbaiki' : 'Ubah' }}</a>
+                            @endif
+                            @if ($ts->status === 'Draft')
+                                <form method="POST" action="{{ route('engineer.timesheets.destroy', $ts) }}" class="inline" onsubmit="return confirm('Hapus draft {{ $ts->number }}?')">
+                                    @csrf @method('DELETE')
+                                    <button class="btn btn-danger btn-sm">Hapus</button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="py-8 text-center">Belum ada timesheet dengan status ini.</td></tr>
+                    <tr><td colspan="5" class="py-8 text-center">Belum ada laporan dengan status ini.</td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -80,7 +64,17 @@
     </div>
 
     <div class="space-y-5">
-        <x-capacity :hours="$weekHours" :approved="$weekApproved" :capacity="$capacity" />
+        <div class="grid grid-cols-2 gap-3">
+            <x-metric label="Menunggu PM" :value="$waitingCount" accent="teal" icon="clock" />
+            <x-metric label="Perlu diperbaiki" :value="$rejectedCount" accent="red" icon="edit" />
+        </div>
+        <div class="rounded-2xl border border-teal-100 bg-teal-50 p-5 text-sm leading-relaxed text-teal-900">
+            <b>Alur status laporan harian</b><br>
+            <x-pill status="Draft" /> → <x-pill status="Diajukan" /> → <x-pill status="Disetujui" />
+            atau <x-pill status="Ditolak" /> → perbaiki → ajukan ulang.
+            <p class="mt-2 text-xs">Laporan harian mencatat <b>apa</b> yang dikerjakan. Kerja di luar jam kerja diajukan lewat menu
+                <a href="{{ route('engineer.overtimes.index') }}" class="font-bold underline">Lembur</a>.</p>
+        </div>
     </div>
 </div>
 @endsection

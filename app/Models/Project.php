@@ -6,13 +6,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property \Illuminate\Support\Carbon $start_date
+ * @property \Illuminate\Support\Carbon $end_date
+ */
 class Project extends Model
 {
     public const STATUSES = ['Direncanakan', 'Berjalan', 'Ditunda', 'Selesai'];
 
     protected $fillable = [
         'code', 'name', 'client_id', 'pm_id', 'start_date', 'end_date',
-        'status', 'budget_hours', 'contract_value', 'notes',
+        'status', 'contract_value', 'notes',
     ];
 
     protected function casts(): array
@@ -20,13 +24,9 @@ class Project extends Model
         return [
             'start_date' => 'date',
             'end_date' => 'date',
-            'budget_hours' => 'integer',
             'contract_value' => 'integer',
         ];
     }
-
-    /** cache per-request supaya query jam terpakai tidak diulang */
-    protected ?float $usedHoursCache = null;
 
     /* ---------- Relasi ---------- */
 
@@ -45,54 +45,66 @@ class Project extends Model
         return $this->hasMany(Task::class);
     }
 
+    public function overtimes(): HasMany
+    {
+        return $this->hasMany(Overtime::class);
+    }
+
     /* =====================================================================
      | PERHITUNGAN OTOMATIS (fitur wajib 05)
-     | Analogi toko: anggaran jam = STOK, timesheet disetujui = barang terjual
      * ===================================================================== */
 
-    /** Jam terpakai = Σ jam baris timesheet berstatus Disetujui untuk tugas proyek ini */
-    public function usedHours(): float
-    {
-        return $this->usedHoursCache ??= (float) TimesheetLine::query()
-            ->whereHas('task', fn ($q) => $q->where('project_id', $this->id))
-            ->whereHas('timesheet', fn ($q) => $q->where('status', Timesheet::APPROVED))
-            ->sum('hours');
-    }
-
-    /** Sisa anggaran jam ("sisa stok") + status Aman / Menipis / Habis / Melebihi anggaran */
-    public function budgetInfo(): array
-    {
-        $used = $this->usedHours();
-        $budget = (float) $this->budget_hours;
-        $left = $budget - $used;
-        $pct = $budget > 0 ? round($used / $budget * 100) : 0;
-
-        $state = match (true) {
-            $left < 0 => 'Melebihi anggaran',
-            $left == 0.0 => 'Habis',
-            $pct >= config('nashtatrack.budget_warning_pct') => 'Menipis',
-            default => 'Aman',
-        };
-
-        return compact('budget', 'used', 'left', 'pct', 'state');
-    }
-
-    /** Progres berbobot = Σ(progres tugas × estimasi jam) ÷ Σ estimasi jam */
-    public function weightedProgress(): int
+    /** Progres proyek = rata-rata progres semua tugasnya */
+    public function progress(): int
     {
         $tasks = $this->relationLoaded('tasks') ? $this->tasks : $this->tasks()->get();
 
-        return self::weighted($tasks);
+        return self::averageProgress($tasks);
     }
 
-    public static function weighted($tasks): int
+    public static function averageProgress($tasks): int
     {
-        $weight = $tasks->sum(fn ($t) => (float) $t->est_hours);
-        if ($weight <= 0) {
-            return (int) round($tasks->avg('progress') ?? 0);
-        }
+        return (int) round($tasks->avg('progress') ?? 0);
+    }
 
-        return (int) round($tasks->sum(fn ($t) => $t->progress * (float) $t->est_hours) / $weight);
+    /** Persentase waktu proyek yang sudah berjalan (0–100) */
+    public function elapsedPct(): int
+    {
+        $total = max(1, $this->start_date->diffInDays($this->end_date));
+        $passed = $this->start_date->diffInDays(today(), false);
+
+        return (int) max(0, min(100, round($passed / $total * 100)));
+    }
+
+    /**
+     * KESEHATAN PROYEK — dicek berurutan, berhenti di aturan pertama yang cocok:
+     * ① Belum mulai  : status Direncanakan / waktu berjalan < 10%
+     * ② Kritis       : lewat tenggat & belum selesai, atau progres tertinggal > 15 poin dari waktu
+     * ③ Perlu perhatian : tertinggal 1–15 poin, ada tugas lewat tenggat, atau kendala urgensi Tinggi
+     * ④ Sehat
+     */
+    public function healthInfo(): array
+    {
+        $tasks = $this->relationLoaded('tasks') ? $this->tasks : $this->tasks()->get();
+        $progress = self::averageProgress($tasks);
+        $elapsed = $this->elapsedPct();
+        $gap = $progress - $elapsed;                      // + di depan jadwal, - tertinggal
+        $late = $this->scheduleInfo()['late'];
+        $overdue = $tasks->filter->isOverdue()->count();
+        $highIssues = $tasks->where('status', '!=', Task::VERIFIED)->where('urgency', 'Tinggi')->whereNotNull('issue')->count();
+
+        [$status, $reason] = match (true) {
+            $this->status === 'Selesai' => ['Selesai', 'Proyek sudah selesai'],
+            $this->status === 'Direncanakan' || ($elapsed < 10 && $late === 0) => ['Belum mulai', 'Proyek baru dimulai atau masih direncanakan'],
+            $late > 0 && $progress < 100 => ['Kritis', "Lewat tenggat {$late} hari, progres baru {$progress}%"],
+            $gap < -15 => ['Kritis', 'Progres tertinggal '.abs($gap).' poin dari waktu berjalan'],
+            $gap < 0 => ['Perlu perhatian', 'Progres tertinggal '.abs($gap).' poin dari waktu berjalan'],
+            $overdue > 0 => ['Perlu perhatian', "Ada {$overdue} tugas lewat tenggat"],
+            $highIssues > 0 => ['Perlu perhatian', "Ada {$highIssues} kendala berurgensi tinggi"],
+            default => ['Sehat', $gap > 0 ? "Progres {$gap} poin di depan jadwal" : 'Progres sesuai jadwal'],
+        };
+
+        return compact('status', 'reason', 'progress', 'elapsed', 'gap', 'late', 'overdue', 'highIssues');
     }
 
     /** Hari terlambat & estimasi denda = min(hari, 50) × 1‰ × nilai kontrak */

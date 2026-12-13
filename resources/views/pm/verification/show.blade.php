@@ -15,7 +15,7 @@
         <p class="mt-4 text-sm">{{ $task->description ?: 'Belum ada keterangan.' }}</p>
         <dl class="mt-4 grid grid-cols-2 gap-3 text-sm">
             <div><dt class="label">Tenggat</dt><dd>{{ tgl($task->due_date) }}</dd></div>
-            <div><dt class="label">Jam aktual / estimasi</dt><dd>{{ jam($task->actualHours()) }} / {{ jam($task->est_hours) }}</dd></div>
+            <div><dt class="label">Terakhir dikerjakan</dt><dd>{{ tgl($task->last_activity_at) }}</dd></div>
             <div><dt class="label">Bukti</dt><dd>
                 @if ($task->evidence_path)
                     <a href="{{ asset('storage/'.$task->evidence_path) }}" target="_blank" class="text-teal-700 underline">Buka bukti</a>

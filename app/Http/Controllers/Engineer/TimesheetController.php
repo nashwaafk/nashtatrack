@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * TRANSAKSI INTI (fitur wajib 04) — sisi Engineer.
+ * LAPORAN HARIAN (timesheet tanpa jam) — sisi Engineer: catatan aktivitas per tugas.
  */
 class TimesheetController extends Controller
 {
@@ -31,9 +31,8 @@ class TimesheetController extends Controller
             'timesheets' => $timesheets,
             'status' => $status,
             'sort' => $sort,
-            'weekHours' => $request->user()->hoursBetween(),
-            'weekApproved' => $request->user()->hoursBetween(statuses: [Timesheet::APPROVED]),
-            'capacity' => config('nashtatrack.week_capacity'),
+            'waitingCount' => $request->user()->timesheets()->where('status', Timesheet::SUBMITTED)->count(),
+            'rejectedCount' => $request->user()->timesheets()->where('status', Timesheet::REJECTED)->count(),
         ]);
     }
 
@@ -126,7 +125,6 @@ class TimesheetController extends Controller
     {
         return collect($request->validated('lines'))->map(fn ($line) => [
             'task_id' => (int) $line['task_id'],
-            'hours' => (float) $line['hours'],
             'activity' => trim($line['activity']),
         ])->all();
     }
@@ -134,11 +132,11 @@ class TimesheetController extends Controller
     private function savedMessage(Timesheet $timesheet): string
     {
         return $timesheet->status === Timesheet::SUBMITTED
-            ? "{$timesheet->number} diajukan ke PM (".jam($timesheet->totalHours()).').'
+            ? "{$timesheet->number} diajukan ke PM ({$timesheet->lines()->count()} aktivitas)."
             : "{$timesheet->number} disimpan sebagai Draft.";
     }
 
-    /** Data untuk form: daftar tugas aktif + sisa anggaran proyek (untuk hitung otomatis di JS) */
+    /** Data untuk form: daftar tugas aktif */
     private function formData(Request $request, Timesheet $timesheet): array
     {
         $tasks = Task::with('project')
@@ -146,23 +144,10 @@ class TimesheetController extends Controller
             ->where('status', '!=', Task::VERIFIED)
             ->orderBy('due_date')->get();
 
-        $taskMeta = $tasks->mapWithKeys(fn ($t) => [$t->id => [
-            'project' => $t->project->name,
-            'left' => $t->project->budgetInfo()['left'],
-        ]]);
-
-        $previousWeekHours = $request->user()->hoursBetween();
-        if ($timesheet->exists && $timesheet->status === Timesheet::SUBMITTED) {
-            $previousWeekHours -= $timesheet->totalHours();
-        }
-
         return [
             'timesheet' => $timesheet,
             'tasks' => $tasks,
-            'taskMeta' => $taskMeta,
-            'weekHours' => $previousWeekHours,
-            'capacity' => config('nashtatrack.week_capacity'),
-            'dailyMax' => config('nashtatrack.daily_max'),
+            'taskMeta' => $tasks->mapWithKeys(fn ($t) => [$t->id => ['project' => $t->project->name, 'progress' => $t->progress]]),
         ];
     }
 }

@@ -53,7 +53,6 @@
     <p class="mt-0.5 text-sm text-brand-muted">
         {{ $task->project->name }}
         @if ($showAssignee) · {{ $task->assignee->name }} @endif
-        · Jam aktual <b class="text-brand-navy">{{ jam($task->actualHours()) }}</b> / estimasi {{ jam($task->est_hours) }}
     </p>
 
     {{-- Progres: bar penuh selebar kotak --}}
