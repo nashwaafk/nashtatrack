@@ -28,7 +28,7 @@ class TaskVerificationController extends Controller
         return view('pm.verification.show', ['task' => $task->load('project', 'assignee')]);
     }
 
-    public function approve(Task $task): RedirectResponse
+    public function approve(Request $request, Task $task): RedirectResponse
     {
         if ($task->status !== Task::WAITING) {
             return back()->with('error', 'Hanya tugas berstatus Menunggu Verifikasi yang dapat disetujui.');
@@ -36,7 +36,9 @@ class TaskVerificationController extends Controller
 
         $task->update(['status' => Task::VERIFIED, 'review_note' => null]);
 
-        return redirect()->route('pm.verification.index')->with('success', "\"{$task->name}\" terverifikasi.");
+        // Diverifikasi dari dashboard → kembali ke dashboard
+        return redirect()->route($request->input('from') === 'dashboard' ? 'dashboard' : 'pm.verification.index')
+            ->with('success', "\"{$task->name}\" terverifikasi.");
     }
 
     public function revise(Request $request, Task $task): RedirectResponse

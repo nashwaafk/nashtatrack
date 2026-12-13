@@ -1,4 +1,4 @@
-@props(['task', 'showAssignee' => false])
+@props(['task', 'showAssignee' => false, 'href' => null])
 
 @php
     // Selisih hari dari hari ini ke tenggat (negatif = sudah lewat)
@@ -19,7 +19,13 @@
     }
 @endphp
 
-<article class="my-3 rounded-2xl border border-brand-line bg-slate-50/50 p-4 transition hover:border-sky-200 hover:bg-white hover:shadow-md sm:p-5">
+<article class="group relative my-3 rounded-2xl border border-brand-line bg-slate-50/50 p-4 transition hover:border-teal-200 hover:bg-white hover:shadow-md sm:p-5"
+         data-task data-status="{{ $task->status }}" data-overdue="{{ $overdue ? 1 : 0 }}" data-issue="{{ $task->issue ? 1 : 0 }}">
+
+    {{-- Seluruh kartu bisa diklik jika href diisi --}}
+    @if ($href)
+        <a href="{{ $href }}" class="absolute inset-0 z-0 rounded-2xl" aria-label="Buka tugas {{ $task->name }}"></a>
+    @endif
 
     {{-- Baris atas: status (kiri) · tenggat + tombol (kanan) --}}
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -33,7 +39,12 @@
                 {{ $due ? tgl($task->due_date) : '—' }}
                 @if ($due) <span class="opacity-60">·</span> <b>{{ $dueNote }}</b> @endif
             </span>
-            {{ $slot }}
+            @if (trim($slot) !== '')
+                <span class="relative z-10 flex items-center gap-2">{{ $slot }}</span>
+            @endif
+            @if ($href)
+                <span class="text-xl leading-none font-bold text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand-teal">›</span>
+            @endif
         </div>
     </div>
 

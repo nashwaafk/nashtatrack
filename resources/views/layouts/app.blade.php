@@ -6,6 +6,21 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') · NashTaTrack</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        /* Notifikasi sukses (toast) di pojok kanan atas, hilang otomatis */
+        .nt-toast { position: fixed; top: 86px; right: 24px; z-index: 60; display: flex; align-items: center; gap: .75rem; max-width: min(420px, calc(100vw - 32px));
+                    overflow: hidden; border: 1px solid #b8ecea; border-radius: 14px; background: #fff; padding: .7rem .9rem; font-size: .875rem; font-weight: 700; color: #0f766e;
+                    box-shadow: 0 16px 34px -16px rgba(37,70,109,.5); animation: nt-toast-in .35s ease both; transition: opacity .3s, transform .3s; }
+        .nt-toast.is-hide { opacity: 0; transform: translateY(-8px); }
+        .nt-toast button { color: #9fb0c6; font-size: 1.1rem; line-height: 1; font-weight: 900; }
+        .nt-toast button:hover { color: #25466d; }
+        .nt-toast i { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #00bdb9; transform-origin: left; animation: nt-toast-timer 4.5s linear forwards; }
+        @keyframes nt-toast-in { from { opacity: 0; transform: translateY(-10px); } }
+        @keyframes nt-toast-timer { to { transform: scaleX(0); } }
+        .nt-blink { animation: nt-blink 1s steps(2) infinite; }
+        @keyframes nt-blink { 50% { opacity: .25; } }
+        @media (prefers-reduced-motion: reduce) { .nt-toast, .nt-toast i, .nt-blink { animation: none; } }
+    </style>
 </head>
 <body class="min-h-screen">
 @php
@@ -87,7 +102,11 @@
     {{-- ===== Konten ===== --}}
     <main class="min-w-0 px-4 pt-6 pb-28 lg:px-8 lg:pb-12">
         @if (session('success'))
-            <div class="mb-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-800">✓ {{ session('success') }}</div>
+            <div class="nt-toast" role="status" data-toast>
+                <span>✓ {{ session('success') }}</span>
+                <button type="button" aria-label="Tutup notifikasi" data-toast-close>×</button>
+                <i></i>
+            </div>
         @endif
         @if (session('error'))
             <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">⚠ {{ session('error') }}</div>
@@ -102,6 +121,50 @@
         @yield('content')
     </main>
 </div>
+
+<script>
+{
+    // 1) Toast sukses: hilang sendiri setelah 4,5 detik atau saat × diklik
+    const toast = document.querySelector('[data-toast]');
+    if (toast) {
+        const hide = () => { toast.classList.add('is-hide'); setTimeout(() => toast.remove(), 300); };
+        toast.querySelector('[data-toast-close]').addEventListener('click', hide);
+        setTimeout(hide, 4500);
+    }
+
+    // 2) Jam & tanggal real time (elemen data-live-clock / data-live-date), mengikuti jam server
+    const offset = {{ now()->getTimestampMs() }} - Date.now();
+    const tz = '{{ config('app.timezone') }}';
+    const fTime = new Intl.DateTimeFormat('id-ID', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    const fDate = new Intl.DateTimeFormat('id-ID', { timeZone: tz, weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+    const clocks = document.querySelectorAll('[data-live-clock]');
+    const dates = document.querySelectorAll('[data-live-date]');
+    if (clocks.length || dates.length) {
+        const tick = () => {
+            const now = new Date(Date.now() + offset);
+            clocks.forEach(el => el.textContent = fTime.format(now).replace(/\./g, ':'));
+            dates.forEach(el => el.textContent = fDate.format(now));
+        };
+        tick();
+        setInterval(tick, 1000);
+    }
+
+    // 3) Angka di kartu naik dari 0 saat halaman dibuka (hanya angka bulat / persen)
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.querySelectorAll('[data-count]').forEach(el => {
+            const m = el.textContent.trim().match(/^(\d+)(%?)$/);
+            if (!m || +m[1] === 0) return;
+            const target = +m[1], suffix = m[2], start = performance.now(), dur = 700;
+            const step = t => {
+                const k = Math.min(1, (t - start) / dur);
+                el.textContent = Math.round(target * (1 - Math.pow(1 - k, 3))) + suffix;
+                if (k < 1) requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+        });
+    }
+}
+</script>
 
 @stack('scripts')
 </body>

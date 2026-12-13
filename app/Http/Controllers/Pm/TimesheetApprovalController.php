@@ -65,7 +65,8 @@ class TimesheetApprovalController extends Controller
 
         $this->service->approve($timesheet, $request->user(), $data['review_note'] ?? null);
 
-        return redirect()->route('pm.timesheets.index')->with('success',
+        // Disetujui dari dashboard → kembali ke dashboard
+        return redirect()->route($request->input('from') === 'dashboard' ? 'dashboard' : 'pm.timesheets.index')->with('success',
             "{$timesheet->number} disetujui. Anggaran jam proyek berkurang ".jam($timesheet->totalHours()).'.');
     }
 

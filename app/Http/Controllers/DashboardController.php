@@ -32,11 +32,18 @@ class DashboardController extends Controller
     private function engineer(User $user): View
     {
         $tasks = $user->tasks()->with('project')->get();
+        $active = $tasks->where('status', '!=', Task::VERIFIED);
+        $waiting = $tasks->where('status', Task::WAITING);
 
         return view('dashboard.engineer', [
-            'activeCount' => $tasks->where('status', '!=', Task::VERIFIED)->count(),
-            'waitingCount' => $tasks->where('status', Task::WAITING)->count(),
-            'priorityTasks' => $tasks->where('status', '!=', Task::VERIFIED)->sortBy('due_date')->take(3),
+            'activeCount' => $active->count(),
+            'waitingCount' => $waiting->count(),
+            'waitingFirst' => $waiting->first()?->name,
+            'overdueCount' => $active->filter->isOverdue()->count(),
+            'dueSoonCount' => $active->filter(fn ($t) => $t->due_date && ! $t->isOverdue()
+                && $t->due_date->lte(today()->addDays(3)))->count(),
+            'issueCount' => $active->whereNotNull('issue')->count(),
+            'priorityTasks' => $active->sortBy('due_date')->take(3),
             'weekHours' => $user->hoursBetween(),
             'weekApproved' => $user->hoursBetween(statuses: [Timesheet::APPROVED]),
             'capacity' => config('nashtatrack.week_capacity'),
@@ -47,13 +54,19 @@ class DashboardController extends Controller
     private function pm(): View
     {
         $projects = Project::with('tasks', 'client')->where('status', '!=', 'Selesai')->get();
+        $issues = Task::with('project', 'assignee')->whereNotNull('issue')->where('status', '!=', Task::VERIFIED)
+            ->get()->sortBy(fn ($t) => ['Tinggi' => 0, 'Sedang' => 1, 'Rendah' => 2][$t->urgency] ?? 3);
 
         return view('dashboard.pm', [
             'waitingTasks' => Task::with('project', 'assignee')->where('status', Task::WAITING)->get(),
             'submittedTimesheets' => Timesheet::with('user', 'lines.task.project')->where('status', Timesheet::SUBMITTED)->orderBy('work_date')->get(),
             'projects' => $projects,
             'riskyCount' => $projects->filter(fn ($p) => $p->scheduleInfo()['late'] > 0 || $p->budgetInfo()['state'] !== 'Aman')->count(),
-            'issueCount' => Task::whereNotNull('issue')->where('status', '!=', Task::VERIFIED)->count(),
+            'lateCount' => $projects->filter(fn ($p) => $p->scheduleInfo()['late'] > 0)->count(),
+            'lowBudgetCount' => $projects->filter(fn ($p) => $p->budgetInfo()['state'] !== 'Aman')->count(),
+            'issueCount' => $issues->count(),
+            'highIssueCount' => $issues->where('urgency', 'Tinggi')->count(),
+            'issues' => $issues->take(5),
         ]);
     }
 
@@ -68,6 +81,7 @@ class DashboardController extends Controller
             'monthHours' => (float) TimesheetLine::whereHas('timesheet', fn ($q) => $q->where('status', Timesheet::APPROVED)
                 ->whereDate('work_date', '>=', today()->startOfMonth()))->sum('hours'),
             'totalPenalty' => $projects->sum(fn ($p) => $p->scheduleInfo()['penalty']),
+            'lateProjects' => $projects->filter(fn ($p) => $p->scheduleInfo()['late'] > 0)->count(),
             'verified' => $tasks->where('status', Task::VERIFIED)->count(),
             'taskCount' => $tasks->count(),
             'attention' => Task::with('project')->where('status', '!=', Task::VERIFIED)
@@ -79,8 +93,9 @@ class DashboardController extends Controller
     {
         return view('dashboard.admin', [
             'activeUsers' => User::where('status', 'Aktif')->count(),
+            'engineerCount' => User::where('status', 'Aktif')->where('role', 'engineer')->count(),
             'presentToday' => Attendance::query()->whereDate('date', today())->whereNotNull('check_in')
-            ->whereHas('user', fn ($q) => $q->where('role', 'engineer'))->count(),
+                ->whereHas('user', fn ($q) => $q->where('role', 'engineer'))->count(),
             'pendingCorrections' => AttendanceCorrection::with('user')->where('status', 'Menunggu')->latest()->get(),
             'recentUsers' => User::latest()->take(5)->get(),
         ]);
