@@ -4,7 +4,8 @@
 @section('content')
 <x-page-header :title="$project->name" :subtitle="$project->code.' · '.$project->client->name.' · PM '.($project->pm?->name ?? '-')">
     <x-slot:actions>
-        <x-pill :status="$project->status" /><x-pill :status="$schedule['state']" /><x-pill :status="$health['status']" />
+        <x-pill :status="$project->status" />
+        @unless ($project->status === 'Direncanakan')<x-pill :status="$schedule['state']" /><x-pill :status="$health['status']" />@endunless
         <a href="{{ route('pm.projects.edit', $project) }}" class="btn btn-outline btn-sm">Ubah proyek</a>
     </x-slot:actions>
 </x-page-header>
@@ -12,7 +13,7 @@
 <div class="mb-6 grid gap-4 md:grid-cols-3">
     <x-metric label="Progres pekerjaan" :value="$health['progress'].'%'" icon="chart" :hint="'Waktu berjalan '.$health['elapsed'].'%'" />
     <x-metric label="Kesehatan proyek" :value="$health['status']" accent="teal" icon="info" :hint="$health['reason']" />
-    <x-metric label="Estimasi denda" :value="rupiah($schedule['penalty'])" accent="red" icon="money" :hint="$schedule['state']" />
+    <x-metric label="Nilai kontrak" :value="rupiah($project->contract_value)" accent="blue" icon="money" :hint="tgl($project->start_date).' – '.tgl($project->end_date)" />
 </div>
 
 {{-- Penjelasan rumus untuk demo & tanya jawab --}}
@@ -27,11 +28,6 @@
             Selisih progres − waktu = <b>{{ $health['gap'] > 0 ? '+' : '' }}{{ $health['gap'] }} poin</b> → <b>{{ $health['status'] }}</b></p>
         <p><b>Lembur terealisasi di proyek ini</b> = <b>{{ jam($overtimeHours) }}</b> (dari menu Lembur)</p>
         <p><b>Keterlambatan</b> = hari ini {{ tgl(today()) }} − tenggat {{ tgl($project->end_date) }} = <b>{{ $schedule['late'] }} hari</b></p>
-        <p><b>Estimasi denda</b> = min(hari terlambat, {{ config('nashtatrack.penalty_max_days') }}) × 1‰ × nilai kontrak =
-            {{ min($schedule['late'], config('nashtatrack.penalty_max_days')) }} × 0,001 × {{ rupiah($project->contract_value) }} = <b>{{ rupiah($schedule['penalty']) }}</b></p>
-        @if ($schedule['critical'])
-            <p class="font-semibold text-red-600">Peringatan: mendekati batas 50 hari, berisiko blacklist & tidak dibayar.</p>
-        @endif
     </div>
 </details>
 

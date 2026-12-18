@@ -120,7 +120,7 @@ class DatabaseSeeder extends Seeder
 
             return $date;
         };
-        $lastSaturday = $t->copy()->subDay()->previous(\Illuminate\Support\Carbon::SATURDAY);
+        $lastSaturday = $t->copy()->subDay()->previous('Saturday');
 
         $ot = fn (User $u, $date, string $start, string $end, ?Project $p, string $status, string $reason, ?string $note = null) => Overtime::create([
             'user_id' => $u->id, 'project_id' => $p?->id, 'work_date' => $date->toDateString(),

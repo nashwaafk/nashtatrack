@@ -8,7 +8,7 @@
 
 <div class="card">
     {{-- Pencarian, filter, urutan --}}
-    <form method="GET" class="mb-5 grid gap-3 md:grid-cols-[1fr_200px_240px_auto]">
+        <form method="GET" class="nt-filter mb-5">
         <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Cari kode / nama / klien...">
         <select class="input" name="status" onchange="this.form.submit()">
             @foreach (['Semua', ...\App\Models\Project::STATUSES] as $option)
@@ -20,7 +20,7 @@
                 <option value="{{ $key }}" @selected($sort === $key)>Urutkan: {{ $label }}</option>
             @endforeach
         </select>
-        <button class="btn btn-soft">Cari</button>
+        <button class="btn btn-soft justify-center">Cari</button>
     </form>
 
     <p class="mb-3 text-sm text-brand-muted">{{ $projects->count() }} proyek ditemukan</p>
@@ -35,19 +35,25 @@
 
         <article class="rounded-2xl border border-brand-line bg-white p-5 transition hover:border-sky-200 hover:shadow-md hover:shadow-sky-900/5">
 
-            {{-- ===== Baris 1: judul + status (kiri) | tombol aksi (kanan atas) ===== --}}
+                        {{-- ===== Baris 1: nama + kode + status (kiri) | tombol aksi (kanan atas) ===== --}}
             <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
                         <h3 class="text-lg font-black text-brand-navy">{{ $project->name }}</h3>
+                        <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-500">{{ $project->code }}</span>
                         <x-pill :status="$project->status" />
-                        <x-pill :status="$s['state']" />
-                        <x-pill :status="$h['status']" />
+                        {{-- Proyek Direncanakan cukup 1 status; jadwal & kesehatan muncul setelah tugas mulai dikerjakan --}}
+                        @unless ($project->status === 'Direncanakan')
+                            <x-pill :status="$s['state']" />
+                            <x-pill :status="$h['status']" />
+                        @endunless
                     </div>
+                    {{-- Baris 2: klien · periode --}}
                     <p class="mt-1 text-sm text-brand-muted">
-                        <span class="font-semibold text-slate-500">{{ $project->code }}</span>
-                        · {{ $project->client->name }}
-                        · Kontrak {{ rupiah($project->contract_value) }}
+                        <span class="font-semibold text-slate-600">{{ $project->client->name }}</span>
+                        <span class="mx-1.5">·</span>
+                        <span class="whitespace-nowrap">{{ tgl($project->start_date) }} → {{ tgl($project->end_date) }}</span>
+                        <span class="whitespace-nowrap text-xs">({{ (int) $duration }} hari)</span>
                     </p>
                 </div>
 
@@ -59,13 +65,6 @@
                         <button class="btn btn-danger btn-sm">Hapus</button>
                     </form>
                 </div>
-            </div>
-
-            {{-- ===== Baris 2: periode ===== --}}
-            <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-4 py-3">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">Periode</span>
-                <span class="whitespace-nowrap text-sm font-bold text-brand-navy">{{ tgl($project->start_date) }} <span class="text-brand-muted">→</span> {{ tgl($project->end_date) }}</span>
-                <span class="whitespace-nowrap text-xs text-brand-muted">({{ (int) $duration }} hari)</span>
             </div>
 
             {{-- ===== Baris 3: progres vs waktu berjalan — bar penuh selebar kartu ===== --}}

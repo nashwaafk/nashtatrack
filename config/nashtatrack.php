@@ -16,12 +16,6 @@ return [
     // Laporan harian (timesheet) hanya boleh diisi maksimal N hari ke belakang
     'backdate_days' => 14,
 
-    // Denda keterlambatan proyek: 1 permil (0,001) x nilai kontrak per hari
-    'penalty_rate' => 0.001,
-
-    // Denda dihitung maksimal 50 hari (lebih dari itu berisiko blacklist)
-    'penalty_max_days' => 50,
-
     /*
     |----------------------------------------------------------------------
     | LEMBUR — acuan PP No. 35 Tahun 2021 (turunan UU Cipta Kerja)

@@ -20,6 +20,13 @@
         @keyframes nt-toast-timer { to { transform: scaleX(0); } }
         .nt-blink { animation: nt-blink 1s steps(2) infinite; }
         @keyframes nt-blink { 50% { opacity: .25; } }
+        
+        /* Baris filter (cari + pilihan + tombol): memenuhi lebar kotak & seimbang */
+        .nt-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
+        .nt-filter > * { flex: 1 1 11rem; min-width: 0; }
+        .nt-filter > input[type="search"] { flex: 2 1 16rem; }
+        .nt-filter > .btn { flex: 0 0 7.5rem; justify-content: center; }
+        @media (max-width: 767px) { .nt-filter > *, .nt-filter > .btn { flex: 1 1 100%; } }
         @media (prefers-reduced-motion: reduce) { .nt-toast, .nt-toast i, .nt-blink { animation: none; } }
     </style>
 </head>

@@ -54,7 +54,6 @@
         <div>
             <label class="label" for="contract_value">Nilai kontrak (Rp) *</label>
             <input class="input" type="number" min="0" step="1000000" id="contract_value" name="contract_value" value="{{ old('contract_value', $project->contract_value) }}">
-            <p class="mt-1 text-xs text-brand-muted">Dasar estimasi denda keterlambatan 1‰ per hari.</p>
             @error('contract_value') <p class="error">{{ $message }}</p> @enderror
         </div>
     </div>

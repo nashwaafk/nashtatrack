@@ -6,7 +6,7 @@
 @section('content')
 <x-page-header :title="$client->exists ? 'Ubah data klien' : 'Tambah klien baru'" :subtitle="$client->exists ? $client->code : 'Kode klien dibuat otomatis'" />
 
-<form method="POST" novalidate class="card max-w-3xl"
+<form method="POST" novalidate class="card"
       action="{{ $client->exists ? route('pm.clients.update', $client) : route('pm.clients.store') }}">
     @csrf
     @if ($client->exists) @method('PUT') @endif

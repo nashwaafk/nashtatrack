@@ -12,8 +12,8 @@
               :hint="$verified.' dari '.$taskCount.' tugas terverifikasi'" />
     <x-metric label="Biaya lembur (bulan ini)" :value="rupiah($monthOvertime->sum('pay_amount'))" accent="teal" icon="money"
               :href="route('owner.overtimes.index')" :hint="jam($monthOvertime->sum('actual_hours')).' lembur terealisasi'" />
-    <x-metric label="Estimasi denda keterlambatan" :value="rupiah($totalPenalty)" accent="red" icon="money"
-              :hint="$lateProjects.' proyek melewati tenggat'" />
+        <x-metric label="Proyek melewati tenggat" :value="$lateProjects.' proyek'" accent="red" icon="alert"
+              :hint="'dari '.$projects->count().' proyek'" />
 </div>
 
 <div class="grid gap-5 xl:grid-cols-[1.15fr_.85fr]">

@@ -13,7 +13,7 @@
               :hint="$submittedOvertimes->count().' lembur · '.$submittedTimesheets->count().' laporan · '.$waitingTasks->count().' verifikasi'" />
     <x-metric label="Proyek berisiko" :value="$criticalCount + $watchCount" accent="teal" icon="alert" :href="route('pm.projects.index', ['sort' => 'health'])"
               :hint="$criticalCount.' kritis · '.$watchCount.' perlu perhatian'" />
-    <x-metric label="Kendala terbuka" :value="$issueCount" accent="blue" icon="info" href="#kendala"
+    <x-metric label="Kendala" :value="$issueCount" accent="blue" icon="info" href="#kendala"
               :hint="$highIssueCount.' berurgensi tinggi'" />
 </div>
 
@@ -25,10 +25,10 @@
                 <h2 class="card-title">Antrian persetujuan</h2>
             </div>
 
-            <div class="mt-3 inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
-                <button type="button" class="nt-tab2 is-on" data-tab="ot">Lembur · {{ $submittedOvertimes->count() }}</button>
-                <button type="button" class="nt-tab2" data-tab="ts">Laporan harian · {{ $submittedTimesheets->count() }}</button>
-                <button type="button" class="nt-tab2" data-tab="vf">Verifikasi tugas · {{ $waitingTasks->count() }}</button>
+                <div class="nt-tabs2 mt-3" role="tablist">
+                <button type="button" class="nt-tab2 is-on" data-tab="ot">Lembur {{ $submittedOvertimes->count() }}</button>
+                <button type="button" class="nt-tab2" data-tab="ts">Laporan harian {{ $submittedTimesheets->count() }}</button>
+                <button type="button" class="nt-tab2" data-tab="vf">Verifikasi tugas {{ $waitingTasks->count() }}</button>
             </div>
 
             {{-- Tab lembur --}}
@@ -104,7 +104,7 @@
         {{-- 4. Daftar kendala terbuka --}}
         <div class="card" id="kendala">
             <div class="flex items-center justify-between gap-3">
-                <h2 class="card-title">Kendala terbuka</h2>
+                <h2 class="card-title">Kendala</h2>
                 <span class="rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-extrabold text-red-600">{{ $issueCount }} aktif</span>
             </div>
             <div class="mt-2">
@@ -121,7 +121,7 @@
                         </div>
                     </div>
                 @empty
-                    <p class="muted mt-2">Tidak ada kendala terbuka.</p>
+                    <p class="muted mt-2">Tidak ada kendala</p>
                 @endforelse
             </div>
         </div>
@@ -134,7 +134,8 @@
 </div>
 
 <style>
-    .nt-tab2 { border-radius: .6rem; padding: .4rem .9rem; font-size: .8rem; font-weight: 700; color: #5b6b80; }
+    .nt-tabs2 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; padding: .25rem; border-radius: .75rem; background: #f1f5f9; }
+    .nt-tab2 { border-radius: .6rem; padding: .45rem .6rem; font-size: .8rem; font-weight: 700; color: #5b6b80; text-align: center; }
     .nt-tab2.is-on { background: #fff; color: #233956; box-shadow: 0 3px 8px -4px rgba(37,70,109,.35); }
 </style>
 @endsection

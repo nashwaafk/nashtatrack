@@ -55,7 +55,6 @@ class OvertimeController extends Controller
                 ->sortByDesc('hours')->values(),
             'maxWeekly' => $max,
             'warnAt' => $max * config('nashtatrack.overtime.warning_pct') / 100,
-            'pending' => Overtime::whereIn('status', [Overtime::SUBMITTED, Overtime::APPROVED])->count(),
         ]);
     }
 }

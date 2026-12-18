@@ -83,7 +83,6 @@ class DashboardController extends Controller
             'projects' => $projects,
             'portfolioProgress' => Project::averageProgress($tasks),
             'monthOvertime' => Overtime::inMonth(today()->format('Y-m'))->where('status', Overtime::DONE)->get(),
-            'totalPenalty' => $projects->sum(fn ($p) => $p->scheduleInfo()['penalty']),
             'lateProjects' => $projects->filter(fn ($p) => $p->scheduleInfo()['late'] > 0)->count(),
             'verified' => $tasks->where('status', Task::VERIFIED)->count(),
             'taskCount' => $tasks->count(),

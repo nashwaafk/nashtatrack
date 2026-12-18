@@ -3,7 +3,7 @@
 {{-- Tabel rincian laporan harian (dipakai Engineer & PM) --}}
 <div class="overflow-x-auto">
     <table class="table">
-        <thead><tr><th class="w-10">#</th><th>Proyek</th><th>Tugas</th><th>Uraian aktivitas</th></tr></thead>
+        <thead><tr><th class="w-10">NO</th><th>Proyek</th><th>Tugas</th><th>Uraian aktivitas</th></tr></thead>
         <tbody>
         @foreach ($timesheet->lines as $line)
             <tr>

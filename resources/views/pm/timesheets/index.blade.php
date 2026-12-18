@@ -11,19 +11,19 @@
 </div>
 
 <div class="card">
-    <form method="GET" class="mb-4 flex flex-wrap gap-3">
-        <input class="input md:w-80" type="search" name="q" value="{{ $q }}" placeholder="Cari no. / Engineer / proyek...">
-        <select class="input md:w-44" name="status" onchange="this.form.submit()">
+       <form method="GET" class="nt-filter mb-4">
+        <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Cari no. / Engineer / proyek...">
+        <select class="input" name="status" onchange="this.form.submit()">
             @foreach (['Semua', 'Diajukan', 'Disetujui', 'Ditolak'] as $option)
                 <option @selected($status === $option)>{{ $option }}</option>
             @endforeach
         </select>
-        <select class="input md:w-60" name="sort" onchange="this.form.submit()">
+        <select class="input" name="sort" onchange="this.form.submit()">
             @foreach (['new' => 'Tanggal terbaru', 'old' => 'Tanggal terlama'] as $key => $label)
                 <option value="{{ $key }}" @selected($sort === $key)>Urutkan: {{ $label }}</option>
             @endforeach
         </select>
-        <button class="btn btn-soft">Cari</button>
+        <button class="btn btn-soft justify-center">Cari</button>
     </form>
 
     <div class="overflow-x-auto">

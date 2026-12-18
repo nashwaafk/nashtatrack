@@ -5,28 +5,18 @@
 <x-page-header title="Produktivitas Karyawan" subtitle="Indikator dari data tugas, laporan harian & lembur, bukan keputusan penilaian otomatis." />
 
 <div class="card">
-    <form method="GET" class="mb-4 flex flex-wrap gap-3">
-        <select class="input md:w-52" name="period" onchange="this.form.submit()">
+           <form method="GET" class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <select class="input" style="width: 100%; max-width: 17rem" name="period" onchange="this.form.submit()" aria-label="Periode">
             @foreach ($periods as $key => $label)
-                <option value="{{ $key }}" @selected($period === $key)>Periode: {{ $label }}</option>
+                                <option value="{{ $key }}" @selected($period === $key)>{{ $label }}</option>
             @endforeach
         </select>
-        <select class="input md:w-52" name="department" onchange="this.form.submit()">
-            @foreach (['Semua', ...$departments] as $d)
-                <option @selected($department === $d)>{{ $d }}</option>
-            @endforeach
-        </select>
-        <select class="input md:w-60" name="sort" onchange="this.form.submit()">
-            @foreach (['tcr' => 'TCR', 'overtime' => 'Jam lembur', 'late' => 'Tugas lewat tenggat', 'name' => 'Nama A–Z'] as $key => $label)
-                <option value="{{ $key }}" @selected($sort === $key)>Urutkan: {{ $label }}</option>
-            @endforeach
-        </select>
+        <p class="muted">{{ tgl($from) }} – {{ tgl($to) }}</p>
     </form>
-    <p class="muted mb-3">{{ tgl($from) }} – {{ tgl($to) }}</p>
 
     <div class="overflow-x-auto">
         <table class="table">
-            <thead><tr><th>Karyawan</th><th>Kompetensi</th><th>Tugas</th><th>Terverifikasi</th><th>TCR*</th><th>Lewat tenggat</th><th>Laporan harian</th><th>Lembur**</th><th></th></tr></thead>
+            <thead><tr><th>Karyawan</th><th>Kompetensi</th><th>Tugas</th><th>Terverifikasi</th><th>TCR</th><th>Lewat tenggat</th><th>Laporan harian</th><th>Lembur</th><th></th></tr></thead>
             <tbody>
             @forelse ($rows as $row)
                 <tr>
@@ -48,8 +38,8 @@
     </div>
 
     <p class="mt-4 rounded-xl bg-sky-50 p-4 text-xs leading-relaxed text-slate-600">
-        * TCR (Task Completion Rate) = tugas Terverifikasi ÷ seluruh tugas.<br>
-        ** Lembur = jam lembur <b>terealisasi</b> (dari absensi) beserta upahnya sesuai PP 35/2021.
+        TCR (Task Completion Rate) = tugas Terverifikasi ÷ seluruh tugas.<br>
+        Lembur = jam lembur <b>terealisasi</b> (dari absensi) beserta upahnya sesuai PP 35/2021.
         Angka ini indikator awal dan belum menggantikan evaluasi atasan.
     </p>
 </div>

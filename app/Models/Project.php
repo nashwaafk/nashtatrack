@@ -95,7 +95,8 @@ class Project extends Model
 
         [$status, $reason] = match (true) {
             $this->status === 'Selesai' => ['Selesai', 'Proyek sudah selesai'],
-            $this->status === 'Direncanakan' || ($elapsed < 10 && $late === 0) => ['Belum mulai', 'Proyek baru dimulai atau masih direncanakan'],
+            $this->status === 'Direncanakan' => ['Belum mulai', 'Status berubah otomatis menjadi Berjalan saat Engineer mulai mengerjakan tugas'],
+            $elapsed < 10 && $late === 0 => ['Belum mulai', 'Proyek baru dimulai'],
             $late > 0 && $progress < 100 => ['Kritis', "Lewat tenggat {$late} hari, progres baru {$progress}%"],
             $gap < -15 => ['Kritis', 'Progres tertinggal '.abs($gap).' poin dari waktu berjalan'],
             $gap < 0 => ['Perlu perhatian', 'Progres tertinggal '.abs($gap).' poin dari waktu berjalan'],
@@ -107,18 +108,16 @@ class Project extends Model
         return compact('status', 'reason', 'progress', 'elapsed', 'gap', 'late', 'overdue', 'highIssues');
     }
 
-    /** Hari terlambat & estimasi denda = min(hari, 50) × 1‰ × nilai kontrak */
+        /** Hari terlambat & sisa hari menuju tenggat */
     public function scheduleInfo(): array
     {
         if ($this->status === 'Selesai') {
-            return ['late' => 0, 'left' => 0, 'penalty' => 0, 'state' => 'Selesai', 'critical' => false];
+            return ['late' => 0, 'left' => 0, 'state' => 'Selesai'];
         }
 
         $diff = (int) $this->end_date->copy()->startOfDay()->diffInDays(today(), false);
         $late = max(0, $diff);
         $left = max(0, -$diff);
-        $penaltyDays = min($late, config('nashtatrack.penalty_max_days'));
-        $penalty = (int) round($penaltyDays * config('nashtatrack.penalty_rate') * $this->contract_value);
 
         $state = match (true) {
             $late > 0 => "Terlambat {$late} hari",
@@ -126,7 +125,7 @@ class Project extends Model
             default => 'Tepat waktu',
         };
 
-        return ['late' => $late, 'left' => $left, 'penalty' => $penalty, 'state' => $state, 'critical' => $late >= 40];
+        return ['late' => $late, 'left' => $left, 'state' => $state];
     }
 
     public static function nextCode(): string

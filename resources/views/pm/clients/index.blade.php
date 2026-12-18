@@ -7,19 +7,19 @@
 </x-page-header>
 
 <div class="card">
-    <form method="GET" class="mb-4 flex flex-wrap gap-3">
-        <input class="input md:w-80" type="search" name="q" value="{{ $q }}" placeholder="Cari kode / nama / PIC / email...">
-        <select class="input md:w-48" name="sector" onchange="this.form.submit()">
+        <form method="GET" class="nt-filter mb-4">
+        <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Cari kode / nama / PIC / email...">
+        <select class="input" name="sector" onchange="this.form.submit()">
             @foreach (['Semua', ...\App\Models\Client::SECTORS] as $option)
                 <option @selected($sector === $option)>{{ $option }}</option>
             @endforeach
         </select>
-        <select class="input md:w-60" name="sort" onchange="this.form.submit()">
+        <select class="input" name="sort" onchange="this.form.submit()">
             @foreach (['name' => 'Nama A–Z', 'projects' => 'Jumlah proyek', 'value' => 'Total nilai kontrak', 'code' => 'Kode'] as $key => $label)
                 <option value="{{ $key }}" @selected($sort === $key)>Urutkan: {{ $label }}</option>
             @endforeach
         </select>
-        <button class="btn btn-soft">Cari</button>
+        <button class="btn btn-soft justify-center">Cari</button>
     </form>
 
     <div class="overflow-x-auto">

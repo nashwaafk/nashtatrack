@@ -14,42 +14,26 @@ use Illuminate\View\View;
 /** Produktivitas Engineer berbasis data tugas, laporan harian & lembur */
 class ProductivityController extends Controller
 {
-    public const PERIODS = [
-        'week' => 'Minggu ini',
-        'month' => 'Bulan ini',
-        'last_month' => 'Bulan lalu',
-        'quarter' => '3 bulan terakhir',
-    ];
+    /** Jumlah bulan yang bisa dipilih di filter (bulan ini + 11 bulan sebelumnya) */
+    private const MONTHS = 12;
 
     public function index(Request $request): View
     {
-        $period = array_key_exists($request->query('period'), self::PERIODS) ? $request->query('period') : 'month';
-        $department = $request->query('department', 'Semua');
-        $sort = $request->query('sort', 'tcr');
+        $period = $this->period($request);
         [$from, $to] = $this->range($period);
 
-        $rows = User::engineers()
-            ->when($department !== 'Semua', fn ($q) => $q->where('department', $department))
-            ->get()
-            ->map(fn (User $u) => ['user' => $u] + $this->metrics($u, $from, $to));
-
-        $rows = match ($sort) {
-            'overtime' => $rows->sortByDesc('overtime'),
-            'late' => $rows->sortByDesc('late'),
-            'name' => $rows->sortBy(fn ($r) => $r['user']->name),
-            default => $rows->sortByDesc('tcr'),
-        };
-
+        /** @var \Illuminate\Database\Eloquent\Collection<int, User> $engineers */
+        $engineers = User::engineers()->orderBy('name')->get();
+        $rows = $engineers->map(fn (User $u) => ['user' => $u] + $this->metrics($u, $from, $to));
         return view('owner.productivity.index', [
-            'rows' => $rows, 'period' => $period, 'department' => $department, 'sort' => $sort,
-            'periods' => self::PERIODS, 'departments' => User::DEPARTMENTS, 'from' => $from, 'to' => $to,
+            'rows' => $rows, 'period' => $period, 'periods' => $this->periods(), 'from' => $from, 'to' => $to,
         ]);
     }
 
     public function show(Request $request, User $user): View
     {
         abort_unless($user->role === 'engineer', 404);
-        $period = array_key_exists($request->query('period'), self::PERIODS) ? $request->query('period') : 'month';
+        $period = $this->period($request);
         [$from, $to] = $this->range($period);
 
         return view('owner.productivity.show', [
@@ -60,7 +44,7 @@ class ProductivityController extends Controller
                 ->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->orderByDesc('work_date')->get(),
             'overtimes' => $user->overtimes()->with('project')
                 ->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->orderByDesc('work_date')->get(),
-            'periodLabel' => self::PERIODS[$period],
+            'periodLabel' => bulan($period),
             'period' => $period,
         ]);
     }
@@ -86,15 +70,33 @@ class ProductivityController extends Controller
         ];
     }
 
+    /** Daftar 12 bulan terakhir: ['2026-12' => 'Desember 2026', ...] */
+    private function periods(): array
+    {
+        $first = today()->startOfMonth();
+
+        return collect(range(0, self::MONTHS - 1))
+            ->mapWithKeys(function (int $i) use ($first) {
+                $key = $first->copy()->subMonthsNoOverflow($i)->format('Y-m');
+
+                return [$key => bulan($key)];
+            })->all();
+    }
+
+    /** Bulan dari URL (?period=2026-12); selain 12 bulan di daftar → bulan ini */
+    private function period(Request $request): string
+    {
+        $period = (string) $request->query('period');
+
+        return array_key_exists($period, $this->periods()) ? $period : today()->format('Y-m');
+    }
+
+    /** Awal–akhir bulan; bulan berjalan dihitung sampai hari ini */
     private function range(string $period): array
     {
-        $t = today();
+        $from = Carbon::parse($period.'-01')->startOfMonth();
+        $to = $from->copy()->endOfMonth()->min(today());
 
-        return match ($period) {
-            'week' => [$t->copy()->startOfWeek(), $t->copy()],
-            'last_month' => [$t->copy()->subMonthNoOverflow()->startOfMonth(), $t->copy()->subMonthNoOverflow()->endOfMonth()],
-            'quarter' => [$t->copy()->subMonths(3), $t->copy()],
-            default => [$t->copy()->startOfMonth(), $t->copy()],
-        };
+        return [$from, $to];
     }
 }

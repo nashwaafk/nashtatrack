@@ -26,20 +26,20 @@
 </div>
 
 <div class="card">
-    <form method="GET" class="mb-4 flex flex-wrap gap-3">
-        <input class="input md:w-44" type="month" name="month" value="{{ $f['month'] }}" onchange="this.form.submit()" aria-label="Bulan">
-        <select class="input md:w-52" name="department" onchange="this.form.submit()">
+        <form method="GET" class="nt-filter mb-4">
+        <input class="input" type="month" name="month" value="{{ $f['month'] }}" onchange="this.form.submit()" aria-label="Bulan">
+        <select class="input" name="department" onchange="this.form.submit()">
             @foreach (['Semua', ...$departments] as $d)
                 <option @selected($f['department'] === $d)>{{ $d }}</option>
             @endforeach
         </select>
-        <input class="input md:w-64" type="search" name="q" value="{{ $f['q'] }}" placeholder="Cari nama / NIK...">
-        <select class="input md:w-56" name="sort" onchange="this.form.submit()">
+        <input class="input" type="search" name="q" value="{{ $f['q'] }}" placeholder="Cari nama / NIK...">
+        <select class="input" name="sort" onchange="this.form.submit()">
             @foreach (['pay' => 'Upah terbesar', 'hours' => 'Jam terbanyak', 'name' => 'Nama A–Z'] as $key => $label)
                 <option value="{{ $key }}" @selected($f['sort'] === $key)>Urutkan: {{ $label }}</option>
             @endforeach
         </select>
-        <button class="btn btn-soft">Terapkan</button>
+        <button class="btn btn-soft justify-center">Terapkan</button>
     </form>
 
     <h2 class="card-title mb-2">Ringkasan per karyawan</h2>

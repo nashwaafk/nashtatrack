@@ -162,13 +162,13 @@ class ReportController extends Controller
             ->orderBy('code')->get();
 
         $header = ['Kode', 'Proyek', 'Klien', 'Progres (%)', 'Waktu berjalan (%)', 'Kesehatan', 'Alasan',
-            'Tenggat', 'Status jadwal', 'Estimasi denda (Rp)'];
+            'Tenggat', 'Status jadwal', 'Hari terlambat'];
         $rows = $projects->map(function ($p) {
             $h = $p->healthInfo();
             $s = $p->scheduleInfo();
 
             return [$p->code, $p->name, $p->client->name, $h['progress'], $h['elapsed'], $h['status'], $h['reason'],
-                $p->end_date->toDateString(), $s['state'], $s['penalty']];
+                $p->end_date->toDateString(), $s['state'], $s['late']];
         })->all();
 
         return [$header, $rows];

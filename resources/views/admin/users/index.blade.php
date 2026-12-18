@@ -7,20 +7,20 @@
 </x-page-header>
 
 <div class="card">
-    <form method="GET" class="mb-4 flex flex-wrap gap-3">
-        <input class="input md:w-80" type="search" name="q" value="{{ $q }}" placeholder="Cari nama / NIK / username / email...">
-        <select class="input md:w-52" name="role" onchange="this.form.submit()">
+        <form method="GET" class="nt-filter mb-4">
+        <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Cari nama / NIK / username / email...">
+        <select class="input" name="role" onchange="this.form.submit()">
             <option value="Semua">Semua peran</option>
             @foreach (\App\Models\User::ROLES as $key => $label)
                 <option value="{{ $key }}" @selected($role === $key)>{{ $label }}</option>
             @endforeach
         </select>
-        <select class="input md:w-56" name="sort" onchange="this.form.submit()">
+        <select class="input" name="sort" onchange="this.form.submit()">
             @foreach (['name' => 'Nama A–Z', 'nik' => 'NIK', 'joined' => 'Bergabung terbaru'] as $key => $label)
                 <option value="{{ $key }}" @selected($sort === $key)>Urutkan: {{ $label }}</option>
             @endforeach
         </select>
-        <button class="btn btn-soft">Cari</button>
+        <button class="btn btn-soft justify-center">Cari</button>
     </form>
 
     <div class="overflow-x-auto">

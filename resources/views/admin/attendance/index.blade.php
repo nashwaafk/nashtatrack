@@ -2,12 +2,13 @@
 @section('title', 'Kehadiran')
 
 @section('content')
+@php /** @var \Illuminate\Support\Carbon $date */ @endphp
 <x-page-header title="Daily Attendance Management" subtitle="Filter kehadiran berdasarkan tanggal dan kompetensi.">
     <x-slot:actions><a href="{{ route('admin.corrections.index') }}" class="btn btn-soft">Tinjau koreksi →</a></x-slot:actions>
 </x-page-header>
 
 <div class="card">
-    <form method="GET" class="mb-4 flex flex-wrap items-end gap-3">
+        <form method="GET" class="nt-filter mb-4">
         <div>
             <label class="label" for="date">Tanggal</label>
             <input class="input" type="date" id="date" name="date" max="{{ today()->toDateString() }}" value="{{ $date->toDateString() }}" onchange="this.form.submit()">

@@ -33,6 +33,18 @@ class Task extends Model
         ];
     }
 
+    /**
+    * Proyek "Direncanakan" otomatis menjadi "Berjalan" begitu salah satu tugasnya
+    * mulai dikerjakan (status tugas bukan lagi Ditugaskan).
+    */
+    protected static function booted(): void
+    {
+        static::saved(function (Task $task) {
+            if ($task->status !== self::ASSIGNED && $task->project?->status === 'Direncanakan') {
+                $task->project->update(['status' => 'Berjalan']);
+            }
+        });
+    }
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);

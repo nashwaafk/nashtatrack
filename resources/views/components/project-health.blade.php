@@ -34,9 +34,6 @@
                 <div class="mt-2 flex justify-between text-xs font-semibold text-slate-500"><span>Waktu berjalan</span><span>{{ $h['elapsed'] }}%</span></div>
                 <x-bar :value="$h['elapsed']" tone="navy" class="mt-1" />
 
-                @if ($s['penalty'] > 0)
-                    <p class="mt-3 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-bold text-red-600">Estimasi denda {{ rupiah($s['penalty']) }}</p>
-                @endif
             </{{ $canOpen ? 'a' : 'div' }}>
         @empty
             <p class="muted">Belum ada proyek.</p>

@@ -94,12 +94,12 @@ class NashTaTrackTest extends TestCase
         $this->assertStringContainsString('Lewat tenggat 12 hari', $health['reason']);
     }
 
-    public function test_denda_keterlambatan_dihitung_otomatis(): void
+        public function test_keterlambatan_proyek_dihitung_otomatis(): void
     {
-        $schedule = Project::where('code', 'PRJ-004')->first()->scheduleInfo();   // kontrak 850 jt
+        $schedule = Project::where('code', 'PRJ-004')->first()->scheduleInfo();   // tenggat 12 hari lalu
 
         $this->assertSame(12, $schedule['late']);
-        $this->assertSame(10_200_000, $schedule['penalty']);   // 12 × 0,001 × 850.000.000
+        $this->assertSame('Terlambat 12 hari', $schedule['state']);
     }
 
     public function test_export_csv_laporan(): void
