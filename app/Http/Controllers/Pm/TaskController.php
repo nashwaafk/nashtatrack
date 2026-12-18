@@ -53,9 +53,6 @@ class TaskController extends Controller
 
     public function destroy(Project $project, Task $task): RedirectResponse
     {
-        if ($task->lines()->exists()) {
-            return back()->with('error', 'Tugas sudah tercatat di laporan harian sehingga tidak dapat dihapus.');
-        }
         if ($task->status === Task::VERIFIED) {
             return back()->with('error', 'Tugas terverifikasi tidak dapat dihapus.');
         }

@@ -6,7 +6,6 @@ use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
 use App\Models\Project;
 use App\Models\Task;
-use App\Models\Timesheet;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -45,10 +44,10 @@ class DashboardController extends Controller
             'priorityTasks' => $active->sortBy('due_date')->take(3),
             'attendance' => $user->attendances()->whereDate('date', today())->first(),
             'week' => $this->attendanceWeek($user),
-            'todayReport' => $user->timesheets()->whereDate('work_date', today())->first(),
-            'monthReports' => $user->timesheets()->where('status', Timesheet::APPROVED)
-                ->whereDate('work_date', '>=', today()->startOfMonth()->toDateString())->count(),
-            'recentReports' => $user->timesheets()->withCount('lines')->orderByDesc('work_date')->take(4)->get(),
+                        'taskTotal' => $tasks->count(),
+            'verifiedCount' => $tasks->where('status', Task::VERIFIED)->count(),
+            // Tugas yang dikembalikan PM untuk direvisi (masih ada catatan & belum terverifikasi)
+            'revisions' => $active->whereNotNull('review_note')->take(4),
         ]);
     }
 
@@ -60,7 +59,6 @@ class DashboardController extends Controller
 
         return view('dashboard.pm', [
             'waitingTasks' => Task::with('project', 'assignee')->where('status', Task::WAITING)->get(),
-            'submittedTimesheets' => Timesheet::with('user', 'lines.task.project')->where('status', Timesheet::SUBMITTED)->orderBy('work_date')->get(),
             'projects' => $projects,
             'criticalCount' => $projects->filter(fn ($p) => $p->healthInfo()['status'] === 'Kritis')->count(),
             'watchCount' => $projects->filter(fn ($p) => $p->healthInfo()['status'] === 'Perlu perhatian')->count(),

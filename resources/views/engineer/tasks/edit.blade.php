@@ -58,12 +58,9 @@
 
     <div class="space-y-5">
         <div class="card">
-            <h2 class="card-title">Catatan aktivitas</h2>
-            <p class="mt-2 text-3xl font-black text-brand-navy">{{ $task->lines()->count() }}×</p>
-            <p class="muted">tugas ini tercatat di laporan harian · terakhir dikerjakan {{ tgl($task->last_activity_at) }}</p>
-            <div class="mt-4 flex flex-wrap gap-2">
-                <a href="{{ route('engineer.timesheets.create') }}" class="btn btn-soft btn-sm">Catat di laporan harian →</a>
-            </div>
+            <h2 class="card-title">Terakhir diperbarui</h2>
+            <p class="mt-2 text-2xl font-black text-brand-navy">{{ $task->last_activity_at ? tgl($task->last_activity_at) : '—' }}</p>
+            <p class="muted">Tanggal ini tercatat otomatis setiap kali Anda mengirim pembaruan progres.</p>
         </div>
         @if ($task->review_note)
             <div class="card border-amber-200 bg-amber-50">

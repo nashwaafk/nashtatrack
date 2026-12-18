@@ -34,8 +34,6 @@ Route::middleware('auth')->group(function () {
         Route::get('tasks/{task}/edit', [Engineer\TaskController::class, 'edit'])->name('tasks.edit');
         Route::put('tasks/{task}', [Engineer\TaskController::class, 'update'])->name('tasks.update');
 
-        Route::resource('timesheets', Engineer\TimesheetController::class);
-
 
         Route::get('attendance', [Engineer\AttendanceController::class, 'index'])->name('attendance.index');
         Route::post('attendance/check-in', [Engineer\AttendanceController::class, 'checkIn'])->name('attendance.check-in');
@@ -60,12 +58,6 @@ Route::middleware('auth')->group(function () {
         Route::get('verification/{task}', [Pm\TaskVerificationController::class, 'show'])->name('verification.show');
         Route::post('verification/{task}/approve', [Pm\TaskVerificationController::class, 'approve'])->name('verification.approve');
         Route::post('verification/{task}/revise', [Pm\TaskVerificationController::class, 'revise'])->name('verification.revise');
-
-        Route::get('timesheets', [Pm\TimesheetApprovalController::class, 'index'])->name('timesheets.index');
-        Route::get('timesheets/{timesheet}', [Pm\TimesheetApprovalController::class, 'show'])->name('timesheets.show');
-        Route::post('timesheets/{timesheet}/approve', [Pm\TimesheetApprovalController::class, 'approve'])->name('timesheets.approve');
-        Route::post('timesheets/{timesheet}/reject', [Pm\TimesheetApprovalController::class, 'reject'])->name('timesheets.reject');
-
 
         Route::get('reports', [Pm\ReportController::class, 'index'])->name('reports.index');
         Route::get('reports/export', [Pm\ReportController::class, 'export'])->name('reports.export');

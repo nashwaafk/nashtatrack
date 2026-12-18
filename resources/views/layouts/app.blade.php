@@ -42,7 +42,6 @@
         'engineer' => [
             ['dashboard', 'My Workday', '⌂'],
             ['engineer.tasks.index', 'Tugas Saya', '☷'],
-            ['engineer.timesheets.index', 'Laporan Harian', '☰'],
             ['engineer.attendance.index', 'Absensi', '◷'],
             ['engineer.corrections.index', 'Koreksi Presensi', '✎'],
         ],
@@ -51,7 +50,6 @@
             ['pm.projects.index', 'Proyek', '▣'],
             ['pm.clients.index', 'Klien', '◩'],
             ['pm.verification.index', 'Verifikasi Tugas', '✓'],
-            ['pm.timesheets.index', 'Laporan Harian', '☰'],
             ['pm.reports.index', 'Rekap & Ekspor', '⇩'],
         ],
         'owner' => [

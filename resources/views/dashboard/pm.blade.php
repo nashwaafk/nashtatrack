@@ -2,15 +2,15 @@
 @section('title', 'Project Overview')
 
 @section('content')
-@php $actionCount = $waitingTasks->count() + $submittedTimesheets->count(); @endphp
+@php $actionCount = $waitingTasks->count(); @endphp
 
 {{-- 1. Sapaan personal + tanggal + jam real time --}}
 <x-greeting :subtitle="$actionCount ? $actionCount.' hal menunggu keputusan Anda.' : 'Semua antrian sudah beres.'" />
 
 {{-- 2. Kartu angka: bisa diklik, ada ikon & keterangan --}}
 <div class="mb-6 grid gap-4 md:grid-cols-3">
-    <x-metric label="Perlu tindakan" :value="$actionCount" icon="check" cta="Tinjau" :href="route('pm.timesheets.index', ['status' => 'Diajukan'])"
-              :hint="$submittedTimesheets->count().' laporan · '.$waitingTasks->count().' verifikasi'" />
+    <x-metric label="Menunggu verifikasi" :value="$actionCount" icon="check" cta="Tinjau" :href="route('pm.verification.index')"
+              :hint="$actionCount ? 'Tugas siap diperiksa PM' : 'Tidak ada antrian'" />
     <x-metric label="Proyek berisiko" :value="$criticalCount + $watchCount" accent="teal" icon="alert" :href="route('pm.projects.index', ['sort' => 'health'])"
               :hint="$criticalCount.' kritis · '.$watchCount.' perlu perhatian'" />
     <x-metric label="Kendala terbuka" :value="$issueCount" accent="blue" icon="info" href="#kendala"
@@ -19,56 +19,24 @@
 
 <div class="grid gap-5 xl:grid-cols-[1.15fr_.85fr]">
     <div class="min-w-0 space-y-5">
-        {{-- 3. Antrian persetujuan: tab + setujui langsung dari dashboard --}}
+        {{-- 3. Antrian verifikasi tugas: verifikasi langsung dari dashboard --}}
         <div class="card">
             <div class="flex items-center justify-between gap-3">
-                <h2 class="card-title">Antrian persetujuan</h2>
+                <h2 class="card-title">Menunggu verifikasi · {{ $waitingTasks->count() }}</h2>
+                <a href="{{ route('pm.verification.index') }}" class="btn btn-soft btn-sm">Semua →</a>
             </div>
-
-            <div class="nt-tabs2 mt-3" role="tablist">
-                <button type="button" class="nt-tab2 is-on" data-tab="ts">Laporan harian · {{ $submittedTimesheets->count() }}</button>
-                <button type="button" class="nt-tab2" data-tab="vf">Verifikasi tugas · {{ $waitingTasks->count() }}</button>
-            </div>
-
-            {{-- Tab laporan harian --}}
-            <div data-pane="ts">
-                @forelse ($submittedTimesheets as $ts)
-                    <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-line bg-slate-50/50 p-4 sm:flex-nowrap">
-                        <a href="{{ route('pm.timesheets.show', $ts) }}" class="min-w-0 flex-1 hover:text-brand-teal">
-                            <b>{{ $ts->number }} · {{ $ts->user->name }}</b>
-                            <p class="text-xs text-brand-muted">{{ tgl($ts->work_date) }} · {{ $ts->projectNames() }} · <b class="text-brand-navy">{{ $ts->lines->count() }} aktivitas</b></p>
-                        </a>
-                        <div class="flex shrink-0 items-center gap-2">
-                            <a href="{{ route('pm.timesheets.show', $ts) }}" class="btn btn-danger btn-sm" title="Tolak dengan catatan">Tolak</a>
-                            <form method="POST" action="{{ route('pm.timesheets.approve', $ts) }}" class="m-0"
-                                  data-msg="Setujui laporan {{ $ts->number }}?" onsubmit="return confirm(this.dataset.msg)">
-                                @csrf
-                                <input type="hidden" name="from" value="dashboard">
-                                <button class="btn btn-teal btn-sm">✓ Setujui</button>
-                            </form>
-                        </div>
-                    </div>
-                @empty
-                    <p class="muted mt-3">Tidak ada laporan harian menunggu.</p>
-                @endforelse
-                <a href="{{ route('pm.timesheets.index') }}" class="mt-3 inline-block text-xs font-bold text-teal-700">Semua laporan harian →</a>
-            </div>
-
-            {{-- Tab verifikasi tugas --}}
-            <div data-pane="vf" hidden>
-                @forelse ($waitingTasks as $task)
-                    <x-task-card :task="$task" show-assignee :href="route('pm.verification.show', $task)">
-                        <form method="POST" action="{{ route('pm.verification.approve', $task) }}" class="m-0"
-                              data-msg="Verifikasi tugas &quot;{{ $task->name }}&quot;?" onsubmit="return confirm(this.dataset.msg)">
-                            @csrf
-                            <input type="hidden" name="from" value="dashboard">
-                            <button class="btn btn-teal btn-sm">✓ Verifikasi</button>
-                        </form>
-                    </x-task-card>
-                @empty
-                    <p class="muted mt-3">Belum ada tugas menunggu verifikasi.</p>
-                @endforelse
-            </div>
+            @forelse ($waitingTasks as $task)
+                <x-task-card :task="$task" show-assignee :href="route('pm.verification.show', $task)">
+                    <form method="POST" action="{{ route('pm.verification.approve', $task) }}" class="m-0"
+                          data-msg="Verifikasi tugas &quot;{{ $task->name }}&quot;?" onsubmit="return confirm(this.dataset.msg)">
+                        @csrf
+                        <input type="hidden" name="from" value="dashboard">
+                        <button class="btn btn-teal btn-sm">✓ Verifikasi</button>
+                    </form>
+                </x-task-card>
+            @empty
+                <p class="muted mt-3">Belum ada tugas menunggu verifikasi.</p>
+            @endforelse
         </div>
 
         {{-- 4. Daftar kendala terbuka --}}
@@ -103,22 +71,4 @@
     </div>
 </div>
 
-<style>
-    .nt-tabs2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; padding: .25rem; border-radius: .75rem; background: #f1f5f9; }
-    .nt-tab2 { border-radius: .6rem; padding: .45rem .6rem; font-size: .8rem; font-weight: 700; color: #5b6b80; text-align: center; }
-    .nt-tab2.is-on { background: #fff; color: #233956; box-shadow: 0 3px 8px -4px rgba(37,70,109,.35); }
-</style>
 @endsection
-
-@push('scripts')
-<script>
-{
-    // Tab antrian: Laporan harian / Verifikasi tugas
-    const tabs = document.querySelectorAll('[data-tab]');
-    tabs.forEach(tab => tab.addEventListener('click', () => {
-        tabs.forEach(t => t.classList.toggle('is-on', t === tab));
-        document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== tab.dataset.tab);
-    }));
-}
-</script>
-@endpush

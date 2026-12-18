@@ -7,13 +7,12 @@ use App\Models\AttendanceCorrection;
 use App\Models\Client;
 use App\Models\Project;
 use App\Models\Task;
-use App\Models\Timesheet;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
  * Data demo. Semua tanggal RELATIF terhadap hari ini supaya kondisi demo
- * (proyek terlambat, laporan menunggu persetujuan) selalu sama
+ * (proyek terlambat, tugas menunggu verifikasi) selalu sama
  * kapan pun `php artisan migrate:fresh --seed` dijalankan.
  * Kata sandi semua akun: Demo123!
  */
@@ -60,30 +59,12 @@ class DatabaseSeeder extends Seeder
         $t9 = $task($p4, $engB, ['name' => 'Penggantian switch core', 'due_date' => $d(-14), 'progress' => 80, 'status' => 'Dalam Proses', 'description' => '3 dari 4 switch sudah diganti.', 'issue' => 'Menunggu pengiriman unit dari distributor.', 'urgency' => 'Tinggi']);
         $task($p4, $engC, ['name' => 'Dokumentasi topologi & BAST', 'due_date' => $d(-12), 'progress' => 0, 'status' => 'Ditugaskan']);
 
-        /* ---------------- 5. Laporan harian (timesheet tanpa jam) ---------------- */
-        $ts = function (User $u, int $day, string $status, array $lines, ?string $review = null) use ($d, $pm) {
-            $sheet = Timesheet::create([
-                'user_id' => $u->id, 'work_date' => $d($day), 'status' => $status, 'review_note' => $review,
-                'submitted_at' => $status === 'Draft' ? null : now(),
-                'reviewed_by' => in_array($status, ['Disetujui', 'Ditolak']) ? $pm->id : null,
-                'reviewed_at' => in_array($status, ['Disetujui', 'Ditolak']) ? now() : null,
-            ]);
-            foreach ($lines as [$task, $activity]) {
-                $sheet->lines()->create(['task_id' => $task->id, 'activity' => $activity]);
-            }
-        };
-
-        $ts($engA, -4, 'Disetujui', [[$t1, 'Instalasi agen monitoring di 4 server'], [$t2, 'Cek konektivitas awal']]);
-        $ts($engA, -3, 'Disetujui', [[$t1, 'Konfigurasi threshold alert'], [$t3, 'Menyiapkan skenario uji endpoint']]);
-        $ts($engA, -2, 'Disetujui', [[$t2, 'Validasi koneksi antar segmen'], [$t3, 'Uji endpoint tahap 1']]);
-        $ts($engA, -1, 'Diajukan', [[$t1, 'Tuning dashboard monitoring'], [$t3, 'Analisis respons lambat endpoint']]);
-        $ts($engB, -3, 'Disetujui', [[$t4, 'Konfigurasi rule alert layanan']]);
-        $ts($engB, -2, 'Disetujui', [[$t4, 'Uji alert layanan'], [$t5, 'Mapping field data utama']]);
-        $ts($engB, -1, 'Ditolak', [[$t5, 'Mapping']], 'Rincian aktivitas kurang jelas, mohon dipecah per kegiatan.');
-        $ts($engC, -4, 'Disetujui', [[$t7, 'Inventarisasi VM dan storage']]);
-        $ts($engC, -2, 'Disetujui', [[$t6, 'Menyusun skenario uji beban'], [$t8, 'Cek prasyarat cutover']]);
-        $ts($engC, -1, 'Diajukan', [[$t6, 'Eksekusi uji beban tahap 1'], [$t8, 'Checklist cutover']]);
-        $ts($engB, -4, 'Disetujui', [[$t9, 'Penggantian switch core lantai 2']]);
+        /* ---------------- 5. Aktivitas terakhir & catatan revisi PM ---------------- */
+        foreach ([[$t1, -1], [$t2, -2], [$t3, -1], [$t4, -3], [$t5, -1], [$t6, -1], [$t7, -4], [$t8, -2], [$t9, -4]] as [$tk, $day]) {
+            $tk->update(['last_activity_at' => $d($day)]);
+        }
+        // Tugas yang dikembalikan PM untuk direvisi → muncul di "Catatan revisi PM" (My Workday)
+        $t3->update(['review_note' => 'Lampirkan hasil uji respons endpoint sebelum diajukan ulang.']);
 
         /* ---------------- 6. Kehadiran & koreksi ---------------- */
         foreach ([[$engB, '08:20', null], [$pm, '08:03', null], [$admin, '08:14', null], [$engC, '08:16', '17:25']] as [$u, $in, $out]) {

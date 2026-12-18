@@ -89,9 +89,6 @@ class ProjectController extends Controller
         $taskIds = $project->tasks()->pluck('id');
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($project, $taskIds) {
-            $timesheetIds = \App\Models\TimesheetLine::whereIn('task_id', $taskIds)->pluck('timesheet_id')->unique();
-            \App\Models\TimesheetLine::whereIn('task_id', $taskIds)->delete();
-            \App\Models\Timesheet::whereIn('id', $timesheetIds)->whereDoesntHave('lines')->delete();
             $project->tasks()->delete();
             $project->delete();
         });

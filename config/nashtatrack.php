@@ -13,6 +13,4 @@ return [
     'work_start' => '08:00',
     'work_end' => '17:00',
 
-    // Laporan harian (timesheet) hanya boleh diisi maksimal N hari ke belakang
-    'backdate_days' => 14,
 ];

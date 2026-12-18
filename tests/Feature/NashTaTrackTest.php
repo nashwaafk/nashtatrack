@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Project;
-use App\Models\Timesheet;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -11,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * Jalankan: php artisan test
- * Menguji login, hak akses, laporan harian (tanpa jam), kesehatan proyek, keterlambatan, dan ekspor.
+ * Menguji login, hak akses, progres & verifikasi tugas, kesehatan proyek, keterlambatan, dan ekspor.
  */
 class NashTaTrackTest extends TestCase
 {
@@ -50,7 +49,7 @@ class NashTaTrackTest extends TestCase
     {
         $this->as('engineer@nashtatrack.demo');
         $this->get('/pm/projects')->assertForbidden();
-        $this->get('/pm/timesheets')->assertForbidden();
+        $this->get('/pm/verification')->assertForbidden();
     }
 
     public function test_semua_dashboard_bisa_dibuka(): void
@@ -61,29 +60,30 @@ class NashTaTrackTest extends TestCase
         }
     }
 
-    public function test_engineer_mengajukan_laporan_harian_tanpa_jam(): void
+    public function test_engineer_update_progres_100_menjadi_menunggu_verifikasi(): void
     {
+        \Illuminate\Support\Facades\Storage::fake('public');
         $user = $this->as('engineer@nashtatrack.demo');
-        $task = $user->tasks()->where('status', '!=', 'Terverifikasi')->first();
+        $task = $user->tasks()->where('status', 'Dalam Proses')->whereNull('issue')->first();
 
-        $this->post('/engineer/timesheets', [
-            'work_date' => today()->subDays(5)->toDateString(),
-            'action' => 'submit',
-            'lines' => [['task_id' => $task->id, 'activity' => 'Uji coba fitur']],
-        ])->assertRedirect('/engineer/timesheets');
+        $this->put("/engineer/tasks/{$task->id}", [
+            'progress' => 100,
+            'description' => 'Pekerjaan selesai dan sudah diuji.',
+            'evidence' => \Illuminate\Http\UploadedFile::fake()->create('bukti.pdf', 50, 'application/pdf'),   // wajib di 100%
+        ])->assertRedirect('/engineer/tasks');
 
-        $ts = Timesheet::latest('id')->first();
-        $this->assertSame(Timesheet::SUBMITTED, $ts->status);
-        $this->assertSame(1, $ts->lines()->count());
+        $task->refresh();
+        $this->assertSame('Menunggu Verifikasi', $task->status);
+        $this->assertTrue($task->last_activity_at->isToday());
     }
 
-    public function test_pm_menyetujui_laporan_harian(): void
+    public function test_pm_memverifikasi_tugas(): void
     {
         $this->as('pm@nashtatrack.demo');
-        $ts = Timesheet::where('status', Timesheet::SUBMITTED)->first();
+        $task = \App\Models\Task::where('status', 'Menunggu Verifikasi')->first();
 
-        $this->post("/pm/timesheets/{$ts->id}/approve")->assertRedirect('/pm/timesheets');
-        $this->assertSame(Timesheet::APPROVED, $ts->fresh()->status);
+        $this->post("/pm/verification/{$task->id}/approve")->assertRedirect('/pm/verification');
+        $this->assertSame('Terverifikasi', $task->fresh()->status);
     }
 
     public function test_kesehatan_proyek_terlambat_kritis(): void
@@ -105,7 +105,7 @@ class NashTaTrackTest extends TestCase
     public function test_export_csv_laporan(): void
     {
         $this->as('pm@nashtatrack.demo');
-        foreach (['task', 'timesheet', 'attendance', 'project'] as $type) {
+        foreach (['task', 'attendance', 'project'] as $type) {
             $this->get("/pm/reports/export?type={$type}&format=csv")
                 ->assertOk()
                 ->assertHeader('content-type', 'text/csv; charset=UTF-8');
@@ -135,5 +135,16 @@ class NashTaTrackTest extends TestCase
         $this->as('engineer@nashtatrack.demo');
         $this->get('/engineer/overtimes')->assertNotFound();
         $this->get('/dashboard')->assertOk()->assertDontSee('Lembur');
+    }
+
+    
+    public function test_fitur_laporan_harian_sudah_dihapus(): void
+    {
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('timesheets'));
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('timesheet_lines'));
+
+        $this->as('engineer@nashtatrack.demo');
+        $this->get('/engineer/timesheets')->assertNotFound();
+        $this->get('/dashboard')->assertOk()->assertDontSee('Laporan Harian');
     }
 }

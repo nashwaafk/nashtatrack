@@ -60,7 +60,7 @@
                 <div class="flex shrink-0 gap-2">
                     <button type="button" class="btn btn-soft btn-sm" data-detail="detail-{{ $project->id }}">Detail</button>
                     <a href="{{ route('pm.projects.edit', $project) }}" class="btn btn-outline btn-sm">Ubah</a>
-                    <form method="POST" action="{{ route('pm.projects.destroy', $project) }}" onsubmit="return confirm('Hapus proyek {{ $project->code }} – {{ $project->name }}?\n\n{{ $project->tasks->count() }} tugas dan laporan harian proyek ini akan ikut TERHAPUS PERMANEN.\n\nLanjutkan?')">
+                    <form method="POST" action="{{ route('pm.projects.destroy', $project) }}" onsubmit="return confirm('Hapus proyek {{ $project->code }} – {{ $project->name }}?\n\n{{ $project->tasks->count() }} tugas proyek ini akan ikut TERHAPUS PERMANEN.\n\nLanjutkan?')">
                         @csrf @method('DELETE')
                         <button class="btn btn-danger btn-sm">Hapus</button>
                     </form>

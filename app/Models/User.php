@@ -47,10 +47,6 @@ class User extends Authenticatable
         return $this->hasMany(Task::class, 'assignee_id');
     }
 
-    public function timesheets(): HasMany
-    {
-        return $this->hasMany(Timesheet::class);
-    }
 
     public function attendances(): HasMany
     {

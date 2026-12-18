@@ -75,10 +75,10 @@ class UserController extends Controller
         if ($user->is($request->user())) {
             return back()->with('error', 'Akun yang sedang digunakan tidak dapat dihapus.');
         }
-        if ($user->tasks()->exists() || $user->timesheets()->exists()) {
-            return back()->with('error', 'Akun memiliki riwayat tugas/laporan harian. Nonaktifkan akun sebagai gantinya.');
-        }
 
+        if ($user->tasks()->exists()) {
+            return back()->with('error', 'Akun memiliki riwayat tugas. Nonaktifkan akun sebagai gantinya.');
+        }
         $user->delete();
 
         return redirect()->route('admin.users.index')->with('success', 'Akun dihapus.');

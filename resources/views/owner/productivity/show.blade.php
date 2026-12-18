@@ -8,11 +8,11 @@
 
 <div class="mb-6 grid gap-4 md:grid-cols-3">
     <x-metric label="TCR" :value="$metrics['tcr'].'%'" icon="check" :hint="$metrics['verified'].' dari '.$metrics['tasks'].' tugas terverifikasi'" />
-    <x-metric label="Laporan harian disetujui" :value="$metrics['reports'].' hari'" accent="teal" icon="edit" :hint="$metrics['late'].' tugas lewat tenggat'" />
+    <x-metric label="Lewat tenggat" :value="$metrics['late'].' tugas'" accent="teal" icon="alert" hint="Tugas belum terverifikasi melewati tenggat" />
     <x-metric label="Kehadiran" :value="$metrics['present'].' hari'" accent="blue" icon="clock" :hint="$metrics['onTime'].' hari tepat waktu (≤ '.config('nashtatrack.work_start').')'" />
 </div>
 
-<div class="grid gap-5 xl:grid-cols-3">
+<div class="grid gap-5 xl:grid-cols-2">
     <div class="card">
         <h2 class="card-title mb-2">Tugas</h2>
         @foreach ($tasks as $task)
@@ -25,17 +25,7 @@
             </div>
         @endforeach
     </div>
-    <div class="card">
-        <h2 class="card-title mb-2">Laporan harian disetujui</h2>
-        @forelse ($timesheets as $ts)
-            <div class="border-b border-slate-100 py-3 text-sm last:border-0">
-                <div class="flex justify-between"><b>{{ $ts->number }} · {{ tgl($ts->work_date) }}</b><span class="muted">{{ $ts->lines->count() }} aktivitas</span></div>
-                <p class="text-xs text-brand-muted">{{ $ts->lines->map(fn ($l) => $l->task->name)->implode(', ') }}</p>
-            </div>
-        @empty
-            <p class="muted">Belum ada laporan disetujui pada periode ini.</p>
-        @endforelse
-    </div>
+    
     <div class="card">
         <h2 class="card-title mb-2">Kehadiran</h2>
         @forelse ($attendances as $att)

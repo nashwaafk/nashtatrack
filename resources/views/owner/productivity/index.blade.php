@@ -2,7 +2,7 @@
 @section('title', 'Produktivitas Karyawan')
 
 @section('content')
-<x-page-header title="Produktivitas Karyawan" subtitle="Indikator dari data tugas, laporan harian & kehadiran, bukan keputusan penilaian otomatis." />
+<x-page-header title="Produktivitas Karyawan" subtitle="Indikator dari data tugas & kehadiran, bukan keputusan penilaian otomatis." />
 
 <div class="card">
     <form method="GET" class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -16,7 +16,7 @@
 
     <div class="overflow-x-auto">
         <table class="table">
-            <thead><tr><th>Karyawan</th><th>Kompetensi</th><th>Tugas</th><th>Terverifikasi</th><th>TCR*</th><th>Lewat tenggat</th><th>Laporan harian</th><th>Kehadiran**</th><th></th></tr></thead>
+            <thead><tr><th>Karyawan</th><th>Kompetensi</th><th>Tugas</th><th>Terverifikasi</th><th>TCR*</th><th>Lewat tenggat</th><th>Kehadiran**</th><th></th></tr></thead>
             <tbody>
             @forelse ($rows as $row)
                 <tr>
@@ -26,12 +26,11 @@
                     <td>{{ $row['verified'] }}</td>
                     <td>{{ $row['tcr'] }}%</td>
                     <td>@if ($row['late']) <x-pill :status="'Lewat '.$row['late'].' tugas'" /> @else 0 @endif</td>
-                    <td>{{ $row['reports'] }} hari</td>
                     <td>{{ $row['present'] }} hari <span class="block text-xs text-brand-muted">{{ $row['onTime'] }} tepat waktu</span></td>
                     <td><a href="{{ route('owner.productivity.show', [$row['user'], 'period' => $period]) }}" class="btn btn-soft btn-sm">Detail</a></td>
                 </tr>
             @empty
-                <tr><td colspan="9" class="py-6 text-center">Tidak ada Engineer pada filter ini.</td></tr>
+                <tr><td colspan="8" class="py-6 text-center">Tidak ada Engineer pada filter ini.</td></tr>
             @endforelse
             </tbody>
         </table>

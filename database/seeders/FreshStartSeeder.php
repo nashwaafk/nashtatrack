@@ -7,7 +7,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Mulai simulasi dari nol: HANYA membuat akun (4 peran).
- * Tidak ada klien, proyek, tugas, laporan harian, maupun absensi.
+ * Tidak ada klien, proyek, tugas, maupun absensi.
  *
  * Jalankan:  php artisan migrate:fresh --seed --seeder=FreshStartSeeder
  * Kata sandi semua akun: Demo123!

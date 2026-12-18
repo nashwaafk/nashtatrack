@@ -4,13 +4,12 @@ namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
 use App\Models\Task;
-use App\Models\Timesheet;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
-/** Produktivitas Engineer berbasis data tugas, laporan harian & kehadiran */
+/** Produktivitas Engineer berbasis data tugas & kehadiran */
 class ProductivityController extends Controller
 {
     /** Jumlah bulan yang bisa dipilih di filter (bulan ini + 11 bulan sebelumnya) */
@@ -40,8 +39,6 @@ class ProductivityController extends Controller
             'user' => $user,
             'metrics' => $this->metrics($user, $from, $to),
             'tasks' => $user->tasks()->with('project')->orderBy('due_date')->get(),
-            'timesheets' => $user->timesheets()->with('lines.task')->where('status', Timesheet::APPROVED)
-                ->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->orderByDesc('work_date')->get(),
             'attendances' => $user->attendances()
                 ->whereBetween('date', [$from->toDateString(), $to->toDateString()])->orderByDesc('date')->get(),
             'periodLabel' => bulan($period),
@@ -63,8 +60,6 @@ class ProductivityController extends Controller
             'verified' => $verified,
             'tcr' => $tasks->count() ? (int) round($verified / $tasks->count() * 100) : 0,   // Task Completion Rate
             'late' => $tasks->filter->isOverdue()->count(),
-            'reports' => $user->timesheets()->where('status', Timesheet::APPROVED)                  // laporan harian disetujui
-                ->whereDate('work_date', '>=', $from->toDateString())->whereDate('work_date', '<=', $to->toDateString())->count(),
             'present' => $present->count(),                                                        // hari hadir (check-in)
             'onTime' => $present->filter(fn ($a) => substr($a->check_in, 0, 5) <= config('nashtatrack.work_start'))->count(),
         ];

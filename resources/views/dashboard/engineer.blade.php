@@ -4,7 +4,7 @@
 @section('content')
 {{-- 1. Sapaan personal + tanggal + jam real time --}}
 <x-greeting :subtitle="$activeCount.' tugas aktif, '.$waitingCount.' menunggu verifikasi PM.'">
-    <a href="{{ route('engineer.timesheets.create') }}" class="btn btn-primary">+ Isi laporan hari ini</a>
+    <a href="{{ route('engineer.tasks.index') }}" class="btn btn-primary">Update progres tugas →</a>
 </x-greeting>
 
 {{-- 2. Banner absensi: aksi pertama setiap hari --}}
@@ -43,9 +43,9 @@
     <x-metric label="Menunggu verifikasi" :value="$waitingCount" accent="teal" icon="clock"
               :href="route('engineer.tasks.index', ['status' => 'Menunggu Verifikasi'])"
               :hint="$waitingFirst ?? 'Tidak ada yang menunggu'" />
-    <x-metric label="Laporan harian bulan ini" :value="$monthReports.' hari'" accent="blue" icon="edit"
-              :href="route('engineer.timesheets.index')"
-              :hint="$todayReport ? 'Hari ini: '.$todayReport->status : 'Laporan hari ini belum dibuat'" />
+    <x-metric label="Tugas terverifikasi" :value="$verifiedCount" accent="blue" icon="chart"
+              :href="route('engineer.tasks.index', ['status' => 'Terverifikasi'])"
+              :hint="$taskTotal ? round($verifiedCount / $taskTotal * 100).'% dari '.$taskTotal.' tugas' : 'Belum ada tugas'" />
 </div>
 
 <div class="grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
@@ -83,7 +83,7 @@
         </div>
     </div>
 
-    {{-- 5. Kehadiran minggu ini + laporan harian terbaru --}}
+    {{-- 5. Kehadiran minggu ini + catatan revisi PM --}}
     <div class="space-y-5">
         <div class="card">
             <div class="flex items-center justify-between">
@@ -106,20 +106,19 @@
             </p>
         </div>
 
-        <div class="card">
+                <div class="card">
             <div class="flex items-center justify-between">
-                <h2 class="card-title">Laporan harian terbaru</h2>
-                <a href="{{ route('engineer.timesheets.index') }}" class="btn btn-soft btn-sm">Semua →</a>
+                <h2 class="card-title">Catatan revisi PM</h2>
+                <span class="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-700">{{ $revisions->count() }}</span>
             </div>
             <div class="mt-2">
-                @forelse ($recentReports as $report)
-                    <a href="{{ route('engineer.timesheets.show', $report) }}" class="flex items-center justify-between gap-3 border-b border-slate-100 py-3 text-sm last:border-0 hover:text-brand-teal">
-                        <span><b class="text-brand-ink">{{ $report->work_date->translatedFormat('l, d M') }}</b>
-                            <span class="block text-xs text-brand-muted">{{ $report->number }} · {{ $report->lines_count }} aktivitas</span></span>
-                        <x-pill :status="$report->status" />
+                @forelse ($revisions as $task)
+                    <a href="{{ route('engineer.tasks.edit', $task) }}" class="block border-b border-slate-100 py-3 text-sm last:border-0 hover:text-brand-teal">
+                        <b class="text-brand-ink">{{ $task->name }}</b>
+                        <span class="block text-xs text-brand-muted">{{ $task->project->name }} · {{ \Illuminate\Support\Str::limit($task->review_note, 80) }}</span>
                     </a>
                 @empty
-                    <p class="mt-2 rounded-xl border border-dashed border-sky-200 p-5 text-center text-sm text-brand-muted">Belum ada laporan harian.</p>
+                    <p class="mt-2 rounded-xl border border-dashed border-sky-200 p-5 text-center text-sm text-brand-muted">Tidak ada revisi dari PM.</p>
                 @endforelse
             </div>
         </div>
