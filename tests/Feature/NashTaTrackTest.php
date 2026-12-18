@@ -136,7 +136,6 @@ class NashTaTrackTest extends TestCase
         $this->get('/engineer/overtimes')->assertNotFound();
         $this->get('/dashboard')->assertOk()->assertDontSee('Lembur');
     }
-
     
     public function test_fitur_laporan_harian_sudah_dihapus(): void
     {
