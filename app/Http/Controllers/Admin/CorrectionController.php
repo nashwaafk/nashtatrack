@@ -51,9 +51,6 @@ class CorrectionController extends Controller
             $correction->update(['status' => 'Disetujui', 'reviewed_by' => $request->user()->id]);
         });
 
-        // Jam pulang berubah → realisasi lembur di tanggal itu dihitung ulang
-        app(\App\Services\OvertimeService::class)->realizeFor($correction->user_id, $correction->date);
-
         return redirect()->route('admin.corrections.index')->with('success', 'Koreksi disetujui dan data kehadiran diperbarui.');
     }
 

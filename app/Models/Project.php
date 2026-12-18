@@ -6,10 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * @property \Illuminate\Support\Carbon $start_date
- * @property \Illuminate\Support\Carbon $end_date
- */
 class Project extends Model
 {
     public const STATUSES = ['Direncanakan', 'Berjalan', 'Ditunda', 'Selesai'];
@@ -43,11 +39,6 @@ class Project extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
-    }
-
-    public function overtimes(): HasMany
-    {
-        return $this->hasMany(Overtime::class);
     }
 
     /* =====================================================================
@@ -108,7 +99,7 @@ class Project extends Model
         return compact('status', 'reason', 'progress', 'elapsed', 'gap', 'late', 'overdue', 'highIssues');
     }
 
-        /** Hari terlambat & sisa hari menuju tenggat */
+    /** Hari terlambat & sisa hari menuju tenggat */
     public function scheduleInfo(): array
     {
         if ($this->status === 'Selesai') {

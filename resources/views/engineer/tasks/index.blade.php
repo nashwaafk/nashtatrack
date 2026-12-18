@@ -6,7 +6,7 @@
 
 <div class="card">
     {{-- Pencarian, filter, urutan (fitur 07) --}}
-        <form method="GET" class="nt-filter mb-4">
+    <form method="GET" class="nt-filter mb-4">
         <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Cari nama tugas / proyek...">
         <select class="input" name="status" onchange="this.form.submit()">
             @foreach (['Semua', ...\App\Models\Task::STATUSES] as $option)

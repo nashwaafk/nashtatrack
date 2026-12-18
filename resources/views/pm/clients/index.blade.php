@@ -7,7 +7,7 @@
 </x-page-header>
 
 <div class="card">
-        <form method="GET" class="nt-filter mb-4">
+    <form method="GET" class="nt-filter mb-4">
         <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Cari kode / nama / PIC / email...">
         <select class="input" name="sector" onchange="this.form.submit()">
             @foreach (['Semua', ...\App\Models\Client::SECTORS] as $option)

@@ -6,7 +6,7 @@
 @section('content')
 <x-page-header :title="$project->exists ? 'Ubah data proyek' : 'Tambah proyek baru'" subtitle="Kolom bertanda * wajib diisi." />
 
-<form method="POST" novalidate class="card max-w-4xl"
+<form method="POST" novalidate class="card"
       action="{{ $project->exists ? route('pm.projects.update', $project) : route('pm.projects.store') }}">
     @csrf
     @if ($project->exists) @method('PUT') @endif

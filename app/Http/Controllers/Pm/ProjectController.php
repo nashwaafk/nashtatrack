@@ -66,7 +66,6 @@ class ProjectController extends Controller
             'project' => $project,
             'schedule' => $project->scheduleInfo(),
             'health' => $project->healthInfo(),
-            'overtimeHours' => (float) $project->overtimes()->where('status', \App\Models\Overtime::DONE)->sum('actual_hours'),
         ]);
     }
 

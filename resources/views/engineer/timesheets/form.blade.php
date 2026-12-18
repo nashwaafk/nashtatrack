@@ -82,11 +82,6 @@
                 <p class="text-xs text-brand-muted">di <span id="projects">0</span> proyek</p>
                 <div id="picked" class="mt-4 space-y-2 text-sm"></div>
             </div>
-            <div class="card border-brand-orange/30 bg-orange-50/60">
-                <p class="font-bold text-brand-navy">Bekerja di luar jam kerja?</p>
-                <p class="mt-1 text-sm text-brand-muted">Laporan harian tidak mencatat jam. Kerja setelah {{ config('nashtatrack.work_end') }} atau di hari libur diajukan lewat menu <b>Lembur</b> supaya dihitung upahnya.</p>
-                <a href="{{ route('engineer.overtimes.create') }}" class="btn btn-soft btn-sm mt-3">+ Ajukan lembur</a>
-            </div>
         </div>
     </div>
 </form>

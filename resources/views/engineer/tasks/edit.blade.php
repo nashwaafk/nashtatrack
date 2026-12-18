@@ -63,7 +63,6 @@
             <p class="muted">tugas ini tercatat di laporan harian · terakhir dikerjakan {{ tgl($task->last_activity_at) }}</p>
             <div class="mt-4 flex flex-wrap gap-2">
                 <a href="{{ route('engineer.timesheets.create') }}" class="btn btn-soft btn-sm">Catat di laporan harian →</a>
-                <a href="{{ route('engineer.overtimes.create') }}" class="btn btn-outline btn-sm">Ajukan lembur</a>
             </div>
         </div>
         @if ($task->review_note)

@@ -72,8 +72,7 @@
             <b>Alur status laporan harian</b><br>
             <x-pill status="Draft" /> → <x-pill status="Diajukan" /> → <x-pill status="Disetujui" />
             atau <x-pill status="Ditolak" /> → perbaiki → ajukan ulang.
-            <p class="mt-2 text-xs">Laporan harian mencatat <b>apa</b> yang dikerjakan. Kerja di luar jam kerja diajukan lewat menu
-                <a href="{{ route('engineer.overtimes.index') }}" class="font-bold underline">Lembur</a>.</p>
+            <p class="mt-2 text-xs">Laporan harian mencatat <b>apa</b> yang dikerjakan setiap hari, tanpa jam kerja.</p>
         </div>
     </div>
 </div>

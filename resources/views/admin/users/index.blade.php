@@ -7,7 +7,7 @@
 </x-page-header>
 
 <div class="card">
-        <form method="GET" class="nt-filter mb-4">
+    <form method="GET" class="nt-filter mb-4">
         <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Cari nama / NIK / username / email...">
         <select class="input" name="role" onchange="this.form.submit()">
             <option value="Semua">Semua peran</option>

@@ -6,9 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * @property \Illuminate\Support\Carbon $due_date
- */
 class Task extends Model
 {
     public const ASSIGNED = 'Ditugaskan';
@@ -34,9 +31,9 @@ class Task extends Model
     }
 
     /**
-    * Proyek "Direncanakan" otomatis menjadi "Berjalan" begitu salah satu tugasnya
-    * mulai dikerjakan (status tugas bukan lagi Ditugaskan).
-    */
+     * Proyek "Direncanakan" otomatis menjadi "Berjalan" begitu salah satu tugasnya
+     * mulai dikerjakan (status tugas bukan lagi Ditugaskan).
+     */
     protected static function booted(): void
     {
         static::saved(function (Task $task) {
@@ -45,6 +42,7 @@ class Task extends Model
             }
         });
     }
+
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);

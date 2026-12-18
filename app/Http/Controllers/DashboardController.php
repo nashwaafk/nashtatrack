@@ -4,12 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
-use App\Models\Overtime;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\Timesheet;
 use App\Models\User;
-use App\Services\OvertimeService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -21,7 +19,6 @@ class DashboardController extends Controller
     public function __invoke(Request $request): View
     {
         $user = $request->user();
-        app(OvertimeService::class)->syncPast();
 
         return match ($user->role) {
             'engineer' => $this->engineer($user),
@@ -46,12 +43,12 @@ class DashboardController extends Controller
                 && $t->due_date->lte(today()->addDays(3)))->count(),
             'issueCount' => $active->whereNotNull('issue')->count(),
             'priorityTasks' => $active->sortBy('due_date')->take(3),
-            'weekOvertime' => $user->weekOvertimeHours(),
-            'maxWeekly' => config('nashtatrack.overtime.max_weekly'),
-            'nextOvertime' => $user->overtimes()->whereIn('status', [Overtime::SUBMITTED, Overtime::APPROVED])
-                ->whereDate('work_date', '>=', today()->toDateString())->orderBy('work_date')->first(),
-            'monthOvertime' => $user->overtimes()->inMonth(today()->format('Y-m'))->where('status', Overtime::DONE)->get(),
             'attendance' => $user->attendances()->whereDate('date', today())->first(),
+            'week' => $this->attendanceWeek($user),
+            'todayReport' => $user->timesheets()->whereDate('work_date', today())->first(),
+            'monthReports' => $user->timesheets()->where('status', Timesheet::APPROVED)
+                ->whereDate('work_date', '>=', today()->startOfMonth()->toDateString())->count(),
+            'recentReports' => $user->timesheets()->withCount('lines')->orderByDesc('work_date')->take(4)->get(),
         ]);
     }
 
@@ -64,7 +61,6 @@ class DashboardController extends Controller
         return view('dashboard.pm', [
             'waitingTasks' => Task::with('project', 'assignee')->where('status', Task::WAITING)->get(),
             'submittedTimesheets' => Timesheet::with('user', 'lines.task.project')->where('status', Timesheet::SUBMITTED)->orderBy('work_date')->get(),
-            'submittedOvertimes' => Overtime::with('user', 'project')->where('status', Overtime::SUBMITTED)->orderBy('work_date')->get(),
             'projects' => $projects,
             'criticalCount' => $projects->filter(fn ($p) => $p->healthInfo()['status'] === 'Kritis')->count(),
             'watchCount' => $projects->filter(fn ($p) => $p->healthInfo()['status'] === 'Perlu perhatian')->count(),
@@ -82,13 +78,32 @@ class DashboardController extends Controller
         return view('dashboard.owner', [
             'projects' => $projects,
             'portfolioProgress' => Project::averageProgress($tasks),
-            'monthOvertime' => Overtime::inMonth(today()->format('Y-m'))->where('status', Overtime::DONE)->get(),
             'lateProjects' => $projects->filter(fn ($p) => $p->scheduleInfo()['late'] > 0)->count(),
             'verified' => $tasks->where('status', Task::VERIFIED)->count(),
             'taskCount' => $tasks->count(),
             'attention' => Task::with('project')->where('status', '!=', Task::VERIFIED)
                 ->where(fn ($q) => $q->whereNotNull('issue')->orWhere('status', Task::WAITING))->take(5)->get(),
         ]);
+    }
+
+    /** Senin–Jumat minggu ini: jam masuk & status tepat waktu / terlambat */
+    private function attendanceWeek(User $user): array
+    {
+        $monday = today()->startOfWeek();
+        $rows = $user->attendances()->whereBetween('date', [$monday->toDateString(), $monday->copy()->addDays(4)->toDateString()])
+            ->get()->keyBy(fn ($a) => \Illuminate\Support\Carbon::parse($a->date)->toDateString());
+
+        return collect(range(0, 4))->map(function (int $i) use ($monday, $rows) {
+            $date = $monday->copy()->addDays($i);
+            $in = $rows->get($date->toDateString())?->check_in;
+
+            return [
+                'date' => $date,
+                'in' => $in ? Attendance::hm($in) : null,
+                'state' => trim(($in ? (substr($in, 0, 5) <= config('nashtatrack.work_start') ? 'ontime' : 'late') : '')
+                    .($date->isToday() ? ' today' : '')),
+            ];
+        })->all();
     }
 
     private function admin(): View
@@ -99,8 +114,9 @@ class DashboardController extends Controller
             'presentToday' => Attendance::query()->whereDate('date', today())->whereNotNull('check_in')
                 ->whereHas('user', fn ($q) => $q->where('role', 'engineer'))->count(),
             'pendingCorrections' => AttendanceCorrection::with('user')->where('status', 'Menunggu')->latest()->get(),
-            'monthOvertime' => Overtime::inMonth(today()->format('Y-m'))->where('status', Overtime::DONE)->get(),
-            'noSalaryCount' => User::engineers()->whereNull('salary')->count(),
+            'lateToday' => Attendance::query()->whereDate('date', today())->whereNotNull('check_in')
+                ->whereHas('user', fn ($q) => $q->where('role', 'engineer'))->get()
+                ->filter(fn ($a) => substr($a->check_in, 0, 5) > config('nashtatrack.work_start'))->count(),
             'recentUsers' => User::latest()->take(5)->get(),
         ]);
     }

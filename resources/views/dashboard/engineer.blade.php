@@ -5,7 +5,6 @@
 {{-- 1. Sapaan personal + tanggal + jam real time --}}
 <x-greeting :subtitle="$activeCount.' tugas aktif, '.$waitingCount.' menunggu verifikasi PM.'">
     <a href="{{ route('engineer.timesheets.create') }}" class="btn btn-primary">+ Isi laporan hari ini</a>
-    <a href="{{ route('engineer.overtimes.create') }}" class="btn btn-outline">+ Ajukan lembur</a>
 </x-greeting>
 
 {{-- 2. Banner absensi: aksi pertama setiap hari --}}
@@ -44,9 +43,9 @@
     <x-metric label="Menunggu verifikasi" :value="$waitingCount" accent="teal" icon="clock"
               :href="route('engineer.tasks.index', ['status' => 'Menunggu Verifikasi'])"
               :hint="$waitingFirst ?? 'Tidak ada yang menunggu'" />
-    <x-metric label="Lembur minggu ini" :value="jam($weekOvertime).' / '.$maxWeekly" accent="blue" icon="clock"
-              :href="route('engineer.overtimes.index')"
-              :hint="'Upah lembur bulan ini '.rupiah($monthOvertime->sum('pay_amount'))" />
+    <x-metric label="Laporan harian bulan ini" :value="$monthReports.' hari'" accent="blue" icon="edit"
+              :href="route('engineer.timesheets.index')"
+              :hint="$todayReport ? 'Hari ini: '.$todayReport->status : 'Laporan hari ini belum dibuat'" />
 </div>
 
 <div class="grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
@@ -84,26 +83,45 @@
         </div>
     </div>
 
-    {{-- 5. Lembur: batas mingguan (grafik cincin) + pengajuan terdekat --}}
+    {{-- 5. Kehadiran minggu ini + laporan harian terbaru --}}
     <div class="space-y-5">
-        <x-overtime-week :user="auth()->user()" />
+        <div class="card">
+            <div class="flex items-center justify-between">
+                <h2 class="card-title">Kehadiran minggu ini</h2>
+                <a href="{{ route('engineer.attendance.index') }}" class="btn btn-soft btn-sm">Absensi →</a>
+            </div>
+            <p class="muted">Jam masuk {{ config('nashtatrack.work_start') }} · Senin–Jumat</p>
+            <div class="nt-week mt-4">
+                @foreach ($week as $day)
+                    <div class="nt-day {{ $day['state'] }}">
+                        <span class="text-[11px] font-bold uppercase">{{ $day['date']->translatedFormat('D') }}</span>
+                        <b>{{ $day['in'] ?? '—' }}</b>
+                    </div>
+                @endforeach
+            </div>
+            <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-brand-muted">
+                <span><i class="nt-dot" style="background:#00bdb9"></i>Tepat waktu</span>
+                <span><i class="nt-dot" style="background:#f5b82e"></i>Terlambat</span>
+                <span><i class="nt-dot" style="background:#e2e8f0"></i>Belum / tidak hadir</span>
+            </p>
+        </div>
 
         <div class="card">
             <div class="flex items-center justify-between">
-                <h2 class="card-title">Lembur terdekat</h2>
-                <a href="{{ route('engineer.overtimes.index') }}" class="btn btn-soft btn-sm">Riwayat →</a>
+                <h2 class="card-title">Laporan harian terbaru</h2>
+                <a href="{{ route('engineer.timesheets.index') }}" class="btn btn-soft btn-sm">Semua →</a>
             </div>
-            @if ($nextOvertime)
-                <a href="{{ route('engineer.overtimes.show', $nextOvertime) }}" class="mt-3 block rounded-2xl border border-brand-line bg-slate-50/60 p-4 transition hover:bg-white hover:shadow-md">
-                    <div class="flex items-center justify-between gap-2">
-                        <b class="text-brand-ink">{{ $nextOvertime->work_date->translatedFormat('l, d M') }}</b>
-                        <x-pill :status="$nextOvertime->status" />
-                    </div>
-                    <p class="mt-1 text-sm text-brand-muted">{{ $nextOvertime->timeRange() }} · {{ durasi($nextOvertime->planned_hours) }} · {{ $nextOvertime->day_type }}</p>
-                </a>
-            @else
-                <p class="mt-3 rounded-xl border border-dashed border-sky-200 p-5 text-center text-sm text-brand-muted">Belum ada lembur terjadwal.</p>
-            @endif
+            <div class="mt-2">
+                @forelse ($recentReports as $report)
+                    <a href="{{ route('engineer.timesheets.show', $report) }}" class="flex items-center justify-between gap-3 border-b border-slate-100 py-3 text-sm last:border-0 hover:text-brand-teal">
+                        <span><b class="text-brand-ink">{{ $report->work_date->translatedFormat('l, d M') }}</b>
+                            <span class="block text-xs text-brand-muted">{{ $report->number }} · {{ $report->lines_count }} aktivitas</span></span>
+                        <x-pill :status="$report->status" />
+                    </a>
+                @empty
+                    <p class="mt-2 rounded-xl border border-dashed border-sky-200 p-5 text-center text-sm text-brand-muted">Belum ada laporan harian.</p>
+                @endforelse
+            </div>
         </div>
     </div>
 </div>
@@ -112,6 +130,12 @@
     .nt-chip { background: #eef3fb; color: #25466d; }
     .nt-chip:hover { background: #dce7f5; }
     .nt-chip.is-on { background: #25466d; color: #fff; }
+    .nt-week { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
+    .nt-day { display: flex; flex-direction: column; align-items: center; gap: .15rem; border-radius: .9rem; padding: .6rem .25rem; background: #f1f5f9; color: #71839c; font-size: .8rem; }
+    .nt-day.ontime { background: #ccfbf1; color: #0f766e; }
+    .nt-day.late { background: #fef3c7; color: #a16207; }
+    .nt-day.today { outline: 2px solid #25466d; outline-offset: 1px; }
+    .nt-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 999px; margin-right: .3rem; vertical-align: middle; }
 </style>
 @endsection
 

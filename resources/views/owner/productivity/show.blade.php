@@ -9,7 +9,7 @@
 <div class="mb-6 grid gap-4 md:grid-cols-3">
     <x-metric label="TCR" :value="$metrics['tcr'].'%'" icon="check" :hint="$metrics['verified'].' dari '.$metrics['tasks'].' tugas terverifikasi'" />
     <x-metric label="Laporan harian disetujui" :value="$metrics['reports'].' hari'" accent="teal" icon="edit" :hint="$metrics['late'].' tugas lewat tenggat'" />
-    <x-metric label="Lembur terealisasi" :value="durasi($metrics['overtime'])" accent="blue" icon="clock" :hint="'Upah '.rupiah($metrics['overtimePay'])" />
+    <x-metric label="Kehadiran" :value="$metrics['present'].' hari'" accent="blue" icon="clock" :hint="$metrics['onTime'].' hari tepat waktu (≤ '.config('nashtatrack.work_start').')'" />
 </div>
 
 <div class="grid gap-5 xl:grid-cols-3">
@@ -37,15 +37,16 @@
         @endforelse
     </div>
     <div class="card">
-        <h2 class="card-title mb-2">Lembur</h2>
-        @forelse ($overtimes as $ot)
-            <div class="border-b border-slate-100 py-3 text-sm last:border-0">
-                <div class="flex items-center justify-between gap-2"><b>{{ $ot->number }} · {{ tgl($ot->work_date) }}</b><x-pill :status="$ot->status" /></div>
-                <p class="text-xs text-brand-muted">{{ $ot->day_type }} · {{ $ot->timeRange() }} ·
-                    {{ $ot->status === 'Selesai' ? durasi($ot->actual_hours).' · '.rupiah($ot->pay_amount) : durasi($ot->planned_hours).' (rencana)' }}</p>
+        <h2 class="card-title mb-2">Kehadiran</h2>
+        @forelse ($attendances as $att)
+            @php $late = $att->check_in && substr($att->check_in, 0, 5) > config('nashtatrack.work_start'); @endphp
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 py-3 text-sm last:border-0">
+                <span><b>{{ tgl($att->date) }}</b>
+                    <span class="block text-xs text-brand-muted">Masuk {{ \App\Models\Attendance::hm($att->check_in) }} · Pulang {{ \App\Models\Attendance::hm($att->check_out) }}</span></span>
+                <x-pill :status="$att->check_in ? ($late ? 'Terlambat' : 'Tepat waktu') : 'Belum absen'" />
             </div>
         @empty
-            <p class="muted">Tidak ada lembur pada periode ini.</p>
+            <p class="muted">Tidak ada data kehadiran pada periode ini.</p>
         @endforelse
     </div>
 </div>

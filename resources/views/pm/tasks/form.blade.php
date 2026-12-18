@@ -7,7 +7,7 @@
 <x-page-header :title="$task->exists ? 'Ubah tugas' : 'Tugaskan pekerjaan baru'"
                :subtitle="$project->name.' · '.tgl($project->start_date).' – '.tgl($project->end_date)" />
 
-<form method="POST" novalidate class="card max-w-3xl"
+<form method="POST" novalidate class="card"
       action="{{ $task->exists ? route('pm.projects.tasks.update', [$project, $task]) : route('pm.projects.tasks.store', $project) }}">
     @csrf
     @if ($task->exists) @method('PUT') @endif

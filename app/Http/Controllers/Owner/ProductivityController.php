@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
-use App\Models\Overtime;
 use App\Models\Task;
 use App\Models\Timesheet;
 use App\Models\User;
@@ -11,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
-/** Produktivitas Engineer berbasis data tugas, laporan harian & lembur */
+/** Produktivitas Engineer berbasis data tugas, laporan harian & kehadiran */
 class ProductivityController extends Controller
 {
     /** Jumlah bulan yang bisa dipilih di filter (bulan ini + 11 bulan sebelumnya) */
@@ -25,6 +24,7 @@ class ProductivityController extends Controller
         /** @var \Illuminate\Database\Eloquent\Collection<int, User> $engineers */
         $engineers = User::engineers()->orderBy('name')->get();
         $rows = $engineers->map(fn (User $u) => ['user' => $u] + $this->metrics($u, $from, $to));
+
         return view('owner.productivity.index', [
             'rows' => $rows, 'period' => $period, 'periods' => $this->periods(), 'from' => $from, 'to' => $to,
         ]);
@@ -42,8 +42,8 @@ class ProductivityController extends Controller
             'tasks' => $user->tasks()->with('project')->orderBy('due_date')->get(),
             'timesheets' => $user->timesheets()->with('lines.task')->where('status', Timesheet::APPROVED)
                 ->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->orderByDesc('work_date')->get(),
-            'overtimes' => $user->overtimes()->with('project')
-                ->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->orderByDesc('work_date')->get(),
+            'attendances' => $user->attendances()
+                ->whereBetween('date', [$from->toDateString(), $to->toDateString()])->orderByDesc('date')->get(),
             'periodLabel' => bulan($period),
             'period' => $period,
         ]);
@@ -55,8 +55,8 @@ class ProductivityController extends Controller
     {
         $tasks = $user->tasks()->get();
         $verified = $tasks->where('status', Task::VERIFIED)->count();
-        $overtime = $user->overtimes()->where('status', Overtime::DONE)
-            ->whereDate('work_date', '>=', $from->toDateString())->whereDate('work_date', '<=', $to->toDateString())->get();
+        $present = $user->attendances()->whereNotNull('check_in')
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])->get();
 
         return [
             'tasks' => $tasks->count(),
@@ -65,8 +65,8 @@ class ProductivityController extends Controller
             'late' => $tasks->filter->isOverdue()->count(),
             'reports' => $user->timesheets()->where('status', Timesheet::APPROVED)                  // laporan harian disetujui
                 ->whereDate('work_date', '>=', $from->toDateString())->whereDate('work_date', '<=', $to->toDateString())->count(),
-            'overtime' => (float) $overtime->sum('actual_hours'),                                 // jam lembur realisasi
-            'overtimePay' => (int) $overtime->sum('pay_amount'),
+            'present' => $present->count(),                                                        // hari hadir (check-in)
+            'onTime' => $present->filter(fn ($a) => substr($a->check_in, 0, 5) <= config('nashtatrack.work_start'))->count(),
         ];
     }
 

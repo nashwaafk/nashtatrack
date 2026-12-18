@@ -179,8 +179,8 @@
             <span class="nt-reveal text-[clamp(1.6rem,4.6vh,2.4rem)] font-black tracking-tight" style="--d:.35s"><span class="text-brand-orange">NashTa</span><span class="text-brand-teal">Track</span></span>
         </div>
 
-        <h2 class="nt-reveal mt-[4vh] text-[clamp(16px,1.6vh,16px)] font-black tracking-[0.22em] text-brand-teal" style="--d:.45s">SELAMAT DATANG!</h2>
-        <p class="nt-reveal mt-[.5vh] text-[clamp(.8rem,2vh,1rem)] text-brand-navy/70" style="--d:.5s">Masuk dengan Email yang sesuai role Anda. Halaman kerja akan menyesuaikan role akun.</p>
+        <h2 class="nt-reveal mt-[4vh] text-[clamp(16px,1.6vh,16px)] font-black tracking-[0.22em] text-brand-teal" style="--d:.45s">SELAMAT DATANG DI NASHTATRACK</h2>
+        <p class="nt-reveal mt-[.5vh] text-[clamp(.8rem,2vh,1rem)] text-brand-navy/70" style="--d:.5s">Masuk dengan akun Anda. Halaman kerja akan menyesuaikan peran akun.</p>
 
         @if (session('success'))
             <div class="nt-glass nt-reveal mt-[1.5vh] rounded-xl px-4 py-2 text-sm font-semibold text-teal-800" style="--d:.55s">{{ session('success') }}</div>
@@ -190,7 +190,7 @@
             @csrf
 
             {{-- Email --}}
-            <label class="mb-[.7vh] block text-[clamp(.75rem,1.9vh,.9rem)] font-bold text-brand-navy" for="email">Email </label>
+            <label class="mb-[.7vh] block text-[clamp(.75rem,1.9vh,.9rem)] font-bold text-brand-navy" for="email">Email kerja</label>
             <input class="nt-glass w-full rounded-2xl px-[clamp(.9rem,2vh,1.2rem)] py-[clamp(.5rem,1.6vh,.95rem)] text-[clamp(.85rem,2.1vh,1rem)] text-brand-ink"
                    id="email" type="email" name="email" value="{{ old('email') }}" placeholder="nama@nashtatrack.demo" autocomplete="username" required autofocus>
             @error('email') <p class="error">{{ $message }}</p> @enderror

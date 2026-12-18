@@ -20,7 +20,6 @@
         @keyframes nt-toast-timer { to { transform: scaleX(0); } }
         .nt-blink { animation: nt-blink 1s steps(2) infinite; }
         @keyframes nt-blink { 50% { opacity: .25; } }
-        
         /* Baris filter (cari + pilihan + tombol): memenuhi lebar kotak & seimbang */
         .nt-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
         .nt-filter > * { flex: 1 1 11rem; min-width: 0; }
@@ -44,7 +43,6 @@
             ['dashboard', 'My Workday', '⌂'],
             ['engineer.tasks.index', 'Tugas Saya', '☷'],
             ['engineer.timesheets.index', 'Laporan Harian', '☰'],
-            ['engineer.overtimes.index', 'Lembur', '⧗'],
             ['engineer.attendance.index', 'Absensi', '◷'],
             ['engineer.corrections.index', 'Koreksi Presensi', '✎'],
         ],
@@ -54,20 +52,17 @@
             ['pm.clients.index', 'Klien', '◩'],
             ['pm.verification.index', 'Verifikasi Tugas', '✓'],
             ['pm.timesheets.index', 'Laporan Harian', '☰'],
-            ['pm.overtimes.index', 'Persetujuan Lembur', '⧗'],
             ['pm.reports.index', 'Rekap & Ekspor', '⇩'],
         ],
         'owner' => [
             ['dashboard', 'Executive Dashboard', '▦'],
             ['owner.productivity.index', 'Produktivitas', '◫'],
-            ['owner.overtimes.index', 'Biaya Lembur', '⧗'],
         ],
         'admin' => [
             ['dashboard', 'Admin Dashboard', '▦'],
             ['admin.users.index', 'Akun Karyawan', '♙'],
             ['admin.attendance.index', 'Kehadiran', '◷'],
             ['admin.corrections.index', 'Koreksi Presensi', '✓'],
-            ['admin.overtimes.index', 'Rekap Lembur', '⧗'],
         ],
     ][$authUser->role];
 @endphp

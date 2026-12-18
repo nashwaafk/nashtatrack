@@ -2,17 +2,16 @@
 @section('title', 'Executive Dashboard')
 
 @section('content')
-<x-greeting subtitle="Gambaran portofolio proyek, progres pekerjaan, dan biaya lembur.">
-    <a href="{{ route('owner.overtimes.index') }}" class="btn btn-primary">Biaya lembur →</a>
-    <a href="{{ route('owner.productivity.index') }}" class="btn btn-outline">Produktivitas</a>
+<x-greeting subtitle="Gambaran portofolio proyek, progres pekerjaan, dan produktivitas tim.">
+    <a href="{{ route('owner.productivity.index') }}" class="btn btn-primary">Produktivitas →</a>
 </x-greeting>
 
 <div class="mb-6 grid gap-4 md:grid-cols-3">
     <x-metric label="Progres portofolio" :value="$portfolioProgress.'%'" icon="chart"
               :hint="$verified.' dari '.$taskCount.' tugas terverifikasi'" />
-    <x-metric label="Biaya lembur (bulan ini)" :value="rupiah($monthOvertime->sum('pay_amount'))" accent="teal" icon="money"
-              :href="route('owner.overtimes.index')" :hint="jam($monthOvertime->sum('actual_hours')).' lembur terealisasi'" />
-        <x-metric label="Proyek melewati tenggat" :value="$lateProjects.' proyek'" accent="red" icon="alert"
+    <x-metric label="Proyek berjalan" :value="$projects->where('status', 'Berjalan')->count().' proyek'" accent="teal" icon="info"
+              :hint="$projects->where('status', 'Direncanakan')->count().' direncanakan · '.$projects->where('status', 'Selesai')->count().' selesai'" />
+    <x-metric label="Proyek melewati tenggat" :value="$lateProjects.' proyek'" accent="red" icon="alert"
               :hint="'dari '.$projects->count().' proyek'" />
 </div>
 

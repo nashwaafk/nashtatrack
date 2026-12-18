@@ -8,7 +8,7 @@
 </x-page-header>
 
 <div class="card">
-        <form method="GET" class="nt-filter mb-4">
+    <form method="GET" class="nt-filter mb-4">
         <div>
             <label class="label" for="date">Tanggal</label>
             <input class="input" type="date" id="date" name="date" max="{{ today()->toDateString() }}" value="{{ $date->toDateString() }}" onchange="this.form.submit()">

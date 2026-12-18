@@ -26,8 +26,6 @@ class UserRequest extends FormRequest
             'username' => ['required', 'regex:/^[A-Za-z0-9._-]+$/', 'max:50', Rule::unique('users')->ignore($id)],
             'phone' => ['nullable', 'regex:/^[0-9+\-\s()]{8,22}$/'],
             'job_title' => ['required', 'string', 'max:80'],
-            // Upah sebulan (gaji pokok + tunjangan tetap) — dasar upah lembur 1/173
-            'salary' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
             'department' => ['required', Rule::in(User::DEPARTMENTS)],
             'role' => ['required', Rule::in(array_keys(User::ROLES))],
             'status' => ['required', Rule::in(['Aktif', 'Nonaktif'])],
@@ -40,17 +38,8 @@ class UserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'salary.integer' => 'Gaji ditulis angka, contoh 8650000.',
             'username.regex' => 'Username hanya boleh berisi huruf, angka, titik, tanda hubung, dan garis bawah.',
         ];
-    }
-
-    public function prepareForValidation(): void
-    {
-        // "8.650.000" atau "Rp 8.650.000" → 8650000
-        if ($this->filled('salary')) {
-            $this->merge(['salary' => preg_replace('/\D/', '', (string) $this->input('salary'))]);
-        }
     }
 
     public function after(): array

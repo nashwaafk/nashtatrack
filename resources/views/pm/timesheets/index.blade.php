@@ -2,7 +2,7 @@
 @section('title', 'Laporan Harian Tim')
 
 @section('content')
-<x-page-header title="Laporan Harian Tim" subtitle="Tinjau aktivitas harian Engineer. Persetujuan lembur ada di menu Lembur." />
+<x-page-header title="Laporan Harian Tim" subtitle="Tinjau dan setujui aktivitas harian Engineer." />
 
 <div class="mb-6 grid gap-4 md:grid-cols-3">
     <x-metric label="Menunggu persetujuan" :value="$waitingCount" icon="clock" />
@@ -11,7 +11,7 @@
 </div>
 
 <div class="card">
-       <form method="GET" class="nt-filter mb-4">
+    <form method="GET" class="nt-filter mb-4">
         <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Cari no. / Engineer / proyek...">
         <select class="input" name="status" onchange="this.form.submit()">
             @foreach (['Semua', 'Diajukan', 'Disetujui', 'Ditolak'] as $option)

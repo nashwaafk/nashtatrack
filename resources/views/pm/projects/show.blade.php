@@ -26,7 +26,6 @@
         <p><b>Kesehatan</b> dicek berurutan: Belum mulai → Kritis (lewat tenggat / tertinggal &gt; 15 poin) →
             Perlu perhatian (tertinggal 1–15 poin, tugas lewat tenggat, kendala Tinggi) → Sehat.
             Selisih progres − waktu = <b>{{ $health['gap'] > 0 ? '+' : '' }}{{ $health['gap'] }} poin</b> → <b>{{ $health['status'] }}</b></p>
-        <p><b>Lembur terealisasi di proyek ini</b> = <b>{{ jam($overtimeHours) }}</b> (dari menu Lembur)</p>
         <p><b>Keterlambatan</b> = hari ini {{ tgl(today()) }} − tenggat {{ tgl($project->end_date) }} = <b>{{ $schedule['late'] }} hari</b></p>
     </div>
 </details>

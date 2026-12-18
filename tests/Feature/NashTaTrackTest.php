@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * Jalankan: php artisan test
- * Menguji login, hak akses, laporan harian (tanpa jam), kesehatan proyek, denda, dan ekspor.
+ * Menguji login, hak akses, laporan harian (tanpa jam), kesehatan proyek, keterlambatan, dan ekspor.
  */
 class NashTaTrackTest extends TestCase
 {
@@ -50,7 +50,7 @@ class NashTaTrackTest extends TestCase
     {
         $this->as('engineer@nashtatrack.demo');
         $this->get('/pm/projects')->assertForbidden();
-        $this->get('/pm/overtimes')->assertForbidden();
+        $this->get('/pm/timesheets')->assertForbidden();
     }
 
     public function test_semua_dashboard_bisa_dibuka(): void
@@ -94,7 +94,7 @@ class NashTaTrackTest extends TestCase
         $this->assertStringContainsString('Lewat tenggat 12 hari', $health['reason']);
     }
 
-        public function test_keterlambatan_proyek_dihitung_otomatis(): void
+    public function test_keterlambatan_proyek_dihitung_otomatis(): void
     {
         $schedule = Project::where('code', 'PRJ-004')->first()->scheduleInfo();   // tenggat 12 hari lalu
 
@@ -105,10 +105,35 @@ class NashTaTrackTest extends TestCase
     public function test_export_csv_laporan(): void
     {
         $this->as('pm@nashtatrack.demo');
-        foreach (['task', 'timesheet', 'overtime', 'project'] as $type) {
+        foreach (['task', 'timesheet', 'attendance', 'project'] as $type) {
             $this->get("/pm/reports/export?type={$type}&format=csv")
                 ->assertOk()
                 ->assertHeader('content-type', 'text/csv; charset=UTF-8');
         }
+    }
+
+    public function test_proyek_direncanakan_otomatis_berjalan_saat_tugas_mulai_dikerjakan(): void
+    {
+        $project = \App\Models\Project::first();
+        $project->update(['status' => 'Direncanakan']);
+        $engineer = User::where('role', 'engineer')->first();
+        $task = $project->tasks()->create(['assignee_id' => $engineer->id, 'name' => 'Tugas baru uji status',
+            'due_date' => today()->addDays(5), 'status' => \App\Models\Task::ASSIGNED, 'progress' => 0]);
+
+        $this->assertSame('Direncanakan', $project->fresh()->status);   // baru ditugaskan → belum berubah
+
+        $task->update(['status' => \App\Models\Task::IN_PROGRESS, 'progress' => 10]);
+
+        $this->assertSame('Berjalan', $project->fresh()->status);
+    }
+
+    public function test_fitur_lembur_sudah_dihapus(): void
+    {
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('overtimes'));
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('users', 'salary'));
+
+        $this->as('engineer@nashtatrack.demo');
+        $this->get('/engineer/overtimes')->assertNotFound();
+        $this->get('/dashboard')->assertOk()->assertDontSee('Lembur');
     }
 }

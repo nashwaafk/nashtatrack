@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Pm;
 
 use App\Http\Controllers\Controller;
-use App\Models\Overtime;
+use App\Models\Attendance;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\Timesheet;
@@ -18,7 +18,7 @@ class ReportController extends Controller
     public const TYPES = [
         'task' => 'Rekap Progres Tugas',
         'timesheet' => 'Rekap Laporan Harian Disetujui',
-        'overtime' => 'Rekap Lembur Tim',
+        'attendance' => 'Rekap Kehadiran Tim',
         'project' => 'Kesehatan & Jadwal Proyek',
     ];
 
@@ -93,7 +93,7 @@ class ReportController extends Controller
     {
         return match ($f['type']) {
             'timesheet' => $this->timesheetReport($f),
-            'overtime' => $this->overtimeReport($f),
+            'attendance' => $this->attendanceReport($f),
             'project' => $this->projectReport($f),
             default => $this->taskReport($f),
         };
@@ -134,23 +134,22 @@ class ReportController extends Controller
         return [$header, $rows];
     }
 
-    /** Rekap lembur untuk PM: jam saja (upah hanya terlihat oleh Admin/HR & Owner) */
-    private function overtimeReport(array $f): array
+    /** Rekap kehadiran Engineer: jam masuk/pulang & tepat waktu (filter proyek tidak berlaku) */
+    private function attendanceReport(array $f): array
     {
-        $items = Overtime::with('user', 'project')
-            ->whereDate('work_date', '>=', $f['start'])->whereDate('work_date', '<=', $f['end'])
-            ->when($f['project_id'], fn ($q) => $q->where('project_id', $f['project_id']))
-            ->orderBy('work_date')->get();
+        $items = Attendance::with('user')
+            ->whereHas('user', fn ($q) => $q->where('role', 'engineer'))
+            ->whereDate('date', '>=', $f['start'])->whereDate('date', '<=', $f['end'])
+            ->orderBy('date')->get();
 
-        $header = ['No. Lembur', 'Tanggal', 'Engineer', 'Proyek', 'Jenis hari', 'Jadwal', 'Jam disetujui', 'Jam realisasi', 'Status', 'Alasan'];
-        $rows = $items->map(fn ($o) => [
-            $o->number, $o->work_date->toDateString(), $o->user->name, $o->project?->name ?? '-', $o->day_type,
-            $o->timeRange(), $o->planned_hours, $o->actual_hours ?? '', $o->status, $o->reason,
+        $workStart = config('nashtatrack.work_start');
+        $header = ['Tanggal', 'Engineer', 'Masuk', 'Pulang', 'Keterangan', 'Lokasi'];
+        $rows = $items->map(fn ($a) => [
+            \Illuminate\Support\Carbon::parse($a->date)->toDateString(), $a->user->name,
+            Attendance::hm($a->check_in), Attendance::hm($a->check_out),
+            $a->check_in ? (substr($a->check_in, 0, 5) <= $workStart ? 'Tepat waktu' : 'Terlambat') : 'Belum absen',
+            $a->location,
         ])->all();
-
-        if ($rows) {
-            $rows[] = ['TOTAL', '', '', '', '', '', '', $items->where('status', Overtime::DONE)->sum('actual_hours'), '', ''];
-        }
 
         return [$header, $rows];
     }

@@ -9,10 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
-/**
- * Kehadiran harian — hanya untuk karyawan berperan Engineer.
- * PM, Owner, dan Admin/HR tidak wajib absen.
- */
 class AttendanceController extends Controller
 {
     public function index(Request $request): View
@@ -21,10 +17,7 @@ class AttendanceController extends Controller
         $date = Carbon::parse($request->query('date', today()->toDateString()));
         $department = $request->query('department', 'Semua');
 
-        // Hanya Engineer yang aktif
         $engineers = User::where('role', 'engineer')->where('status', 'Aktif');
-
-        // Pilihan filter kompetensi diambil dari bagian para Engineer saja
         $departments = (clone $engineers)->whereNotNull('department')
             ->distinct()->orderBy('department')->pluck('department')->all();
 
@@ -49,7 +42,7 @@ class AttendanceController extends Controller
         });
 
         return view('admin.attendance.index', [
-        'rows' => $rows, 'date' => $date, 'department' => $department, 'departments' => $departments,
+            'rows' => $rows, 'date' => $date, 'department' => $department, 'departments' => $departments,
         ]);
     }
 }
