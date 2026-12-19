@@ -10,7 +10,7 @@
     <x-metric label="Progres portofolio" :value="$portfolioProgress.'%'" icon="chart"
               :hint="$verified.' dari '.$taskCount.' tugas terverifikasi'" />
     <x-metric label="Proyek berjalan" :value="$projects->where('status', 'Berjalan')->count().' proyek'" accent="teal" icon="info"
-              :hint="$projects->where('status', 'Direncanakan')->count().' direncanakan · '.$projects->where('status', 'Selesai')->count().' selesai'" />
+              :hint="$projects->where('status', 'Direncanakan')->count().' belum mulai · '.$projects->where('status', 'Selesai')->count().' selesai'" />
     <x-metric label="Proyek melewati tenggat" :value="$lateProjects.' proyek'" accent="red" icon="alert"
               :hint="'dari '.$projects->count().' proyek'" />
 </div>

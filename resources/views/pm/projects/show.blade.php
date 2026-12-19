@@ -2,10 +2,9 @@
 @section('title', $project->name)
 
 @section('content')
-<x-page-header :title="$project->name" :subtitle="$project->code.' · '.$project->client->name.' · PM '.($project->pm?->name ?? '-')">
+<x-page-header :title="$project->code.' '.$project->name" :subtitle="$project->client->name.' · PM '.($project->pm?->name ?? '-')">
     <x-slot:actions>
-        <x-pill :status="$project->status" />
-        @unless ($project->status === 'Direncanakan')<x-pill :status="$schedule['state']" /><x-pill :status="$health['status']" />@endunless
+    <x-pill :status="$project->statusLabel()" />
         <a href="{{ route('pm.projects.edit', $project) }}" class="btn btn-outline btn-sm">Ubah proyek</a>
     </x-slot:actions>
 </x-page-header>

@@ -26,7 +26,7 @@ class TaskProgressRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['issue.required_if' => 'Deskripsi kendala wajib diisi jika ada kendala.'];
+        return ['issue.required_if' => 'Deskripsi wajib diisi jika Catatan dicentang.'];
     }
 
     /** Progres 100% wajib melampirkan bukti pekerjaan */

@@ -12,12 +12,7 @@
         <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Cari kode / nama / klien...">
         <select class="input" name="status" onchange="this.form.submit()">
             @foreach (['Semua', ...\App\Models\Project::STATUSES] as $option)
-                <option @selected($status === $option)>{{ $option === 'Semua' ? 'Semua status' : $option }}</option>
-            @endforeach
-        </select>
-        <select class="input" name="sort" onchange="this.form.submit()">
-            @foreach (['due' => 'Tenggat terdekat', 'health' => 'Paling berisiko', 'progress' => 'Progres tertinggi', 'contract' => 'Nilai kontrak terbesar', 'name' => 'Nama A–Z'] as $key => $label)
-                <option value="{{ $key }}" @selected($sort === $key)>Urutkan: {{ $label }}</option>
+                <option value="{{ $option }}" @selected($status === $option)>{{ $option === 'Semua' ? 'Semua status' : \App\Models\Project::LABELS[$option] }}</option>
             @endforeach
         </select>
         <button class="btn btn-soft justify-center">Cari</button>
@@ -39,14 +34,9 @@
             <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
-                        <h3 class="text-lg font-black text-brand-navy">{{ $project->name }}</h3>
-                        <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-500">{{ $project->code }}</span>
-                        <x-pill :status="$project->status" />
-                        {{-- Proyek Direncanakan cukup 1 status; jadwal & kesehatan muncul setelah tugas mulai dikerjakan --}}
-                        @unless ($project->status === 'Direncanakan')
-                            <x-pill :status="$s['state']" />
-                            <x-pill :status="$h['status']" />
-                        @endunless
+                        <h3 class="text-lg font-black text-brand-navy">{{ $project->code }} {{ $project->name }}</h3>
+                        {{-- Satu status saja: Belum mulai → Berjalan → Selesai (otomatis dari tugas) --}}
+                        <x-pill :status="$project->statusLabel()" />
                     </div>
                     {{-- Baris 2: klien · periode --}}
                     <p class="mt-1 text-sm text-brand-muted">
@@ -91,10 +81,7 @@
         <dialog id="detail-{{ $project->id }}" class="nt-dialog">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h2 class="text-lg font-black text-brand-navy">{{ $project->name }}</h2>
-                        <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-500">{{ $project->code }}</span>
-                    </div>
+                <h2 class="text-lg font-black text-brand-navy">{{ $project->code }} {{ $project->name }}</h2>
                     <p class="muted">{{ $project->client->name }} · {{ tgl($project->start_date) }} → {{ tgl($project->end_date) }}</p>
                 </div>
                 <button type="button" class="nt-dialog-x" data-close aria-label="Tutup">✕</button>
@@ -108,7 +95,7 @@
                 </div>
                 <div class="nt-dbox">
                     <div class="flex items-center justify-between gap-3 text-sm"><b>Kesehatan proyek</b>
-                        <x-pill :status="$project->status === 'Direncanakan' ? 'Direncanakan' : $h['status']" /></div>
+                        <x-pill :status="$h['status']" /></div>
                     <p class="mt-2 text-xs text-brand-muted">{{ $h['reason'] }}</p>
                 </div>
                 <div class="nt-dbox">

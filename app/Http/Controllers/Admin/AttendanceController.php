@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\User;
+use App\Notifications\AttendanceDeleted;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -44,5 +46,19 @@ class AttendanceController extends Controller
         return view('admin.attendance.index', [
             'rows' => $rows, 'date' => $date, 'department' => $department, 'departments' => $departments,
         ]);
+    }
+
+    
+    /** Hapus absensi (mis. lokasi tidak sesuai) + kirim notifikasi ke Engineer untuk absen ulang */
+    public function destroy(Request $request, Attendance $attendance): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:200']]);
+        $user = $attendance->user;
+        $date = $attendance->date->toDateString();
+
+        $attendance->delete();
+        $user->notify(new AttendanceDeleted($date, $data['reason'], $request->user()->name));
+
+        return back()->with('success', "Absensi {$user->name} tanggal ".tgl($date).' dihapus. Engineer diminta absen ulang.');
     }
 }

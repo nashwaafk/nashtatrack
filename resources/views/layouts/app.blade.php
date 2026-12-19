@@ -121,6 +121,25 @@
                 <i></i>
             </div>
         @endif
+        
+                {{-- Notifikasi Engineer: absensi dihapus Admin → absen ulang --}}
+        @if ($authUser->role === 'engineer')
+            @foreach ($authUser->unreadNotifications->where('type', \App\Notifications\AttendanceDeleted::class) as $notice)
+                @php $isToday = $notice->data['date'] === today()->toDateString(); @endphp
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm" style="color: #78350f">
+                    <p>
+                        <b>⚠ Absensi {{ tgl($notice->data['date']) }} dihapus oleh Admin/HR.</b>
+                        Alasan: {{ $notice->data['reason'] }}.
+                        {{ $isToday ? 'Silakan lakukan absen ulang.' : 'Silakan ajukan koreksi presensi untuk tanggal tersebut.' }}
+                    </p>
+                    <form method="POST" action="{{ route('engineer.notifications.read', $notice->id) }}">
+                        @csrf
+                        <button class="btn btn-primary btn-sm">{{ $isToday ? 'Absen ulang →' : 'Ajukan koreksi →' }}</button>
+                    </form>
+                </div>
+            @endforeach
+        @endif
+        
         @if (session('error'))
             <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">⚠ {{ session('error') }}</div>
         @endif

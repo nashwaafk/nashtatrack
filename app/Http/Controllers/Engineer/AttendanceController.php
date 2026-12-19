@@ -74,6 +74,17 @@ class AttendanceController extends Controller
         return back()->with('success', 'Check-out tercatat pukul '.now()->format('H:i').' di '.Str::limit($address, 60).'.');
     }
 
+    /** Tandai notifikasi "absensi dihapus" sudah dibaca, lalu arahkan ke halaman yang sesuai */
+    public function readNotice(Request $request, string $id): RedirectResponse
+    {
+        $notice = $request->user()->unreadNotifications()->findOrFail($id);
+        $notice->markAsRead();
+
+        return $notice->data['date'] === today()->toDateString()
+            ? redirect()->route('engineer.attendance.index')     // hari ini → absen ulang
+            : redirect()->route('engineer.corrections.index');   // tanggal lalu → ajukan koreksi
+    }
+
     /** Reset absensi hari ini agar bisa absen ulang (uji coba / demo) */
     public function reset(Request $request): RedirectResponse
     {

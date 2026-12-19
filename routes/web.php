@@ -42,6 +42,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('corrections', [Engineer\CorrectionController::class, 'index'])->name('corrections.index');
         Route::post('corrections', [Engineer\CorrectionController::class, 'store'])->name('corrections.store');
+        Route::post('notifications/{id}/read', [Engineer\AttendanceController::class, 'readNotice'])->name('notifications.read');
     });
 
     /*
@@ -81,6 +82,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::resource('users', Admin\UserController::class);
         Route::get('attendance', [Admin\AttendanceController::class, 'index'])->name('attendance.index');
+        Route::delete('attendance/{attendance}', [Admin\AttendanceController::class, 'destroy'])->name('attendance.destroy');
         Route::get('corrections', [Admin\CorrectionController::class, 'index'])->name('corrections.index');
         Route::get('corrections/{correction}', [Admin\CorrectionController::class, 'show'])->name('corrections.show');
         Route::post('corrections/{correction}/approve', [Admin\CorrectionController::class, 'approve'])->name('corrections.approve');

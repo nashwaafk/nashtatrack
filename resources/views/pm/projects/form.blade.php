@@ -36,10 +36,11 @@
         <div>
             <label class="label" for="status">Status proyek *</label>
             <select class="input" id="status" name="status">
-                @foreach (\App\Models\Project::STATUSES as $s)
-                    <option @selected(old('status', $project->status) === $s)>{{ $s }}</option>
+                @foreach (\App\Models\Project::LABELS as $value => $label)
+                    <option value="{{ $value }}" @selected(old('status', $project->status) === $value)>{{ $label }}</option>
                 @endforeach
             </select>
+            <p class="mt-1 text-xs text-brand-muted">Berubah otomatis: Berjalan saat tugas mulai dikerjakan, Selesai saat semua tugas terverifikasi.</p>
         </div>
         <div>
             <label class="label" for="start_date">Tanggal mulai *</label>

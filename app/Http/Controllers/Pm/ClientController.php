@@ -16,7 +16,6 @@ class ClientController extends Controller
     {
         $q = trim((string) $request->query('q'));
         $sector = $request->query('sector', 'Semua');
-        $sort = $request->query('sort', 'name');
 
         $clients = Client::query()
             ->withCount('projects')
@@ -27,13 +26,11 @@ class ClientController extends Controller
                 ->orWhere('pic_name', 'like', "%{$q}%")
                 ->orWhere('email', 'like', "%{$q}%")))
             ->when($sector !== 'Semua', fn ($query) => $query->where('sector', $sector))
-            ->when($sort === 'projects', fn ($query) => $query->orderByDesc('projects_count'))
-            ->when($sort === 'value', fn ($query) => $query->orderByDesc('projects_sum_contract_value'))
-            ->when($sort === 'code', fn ($query) => $query->orderBy('code'))
+    
             ->orderBy('name')
             ->paginate(10)->withQueryString();
 
-        return view('pm.clients.index', compact('clients', 'q', 'sector', 'sort'));
+        return view('pm.clients.index', compact('clients', 'q', 'sector'));
     }
 
     public function create(): View

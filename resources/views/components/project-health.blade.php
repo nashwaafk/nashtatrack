@@ -20,8 +20,8 @@
                 class="block rounded-2xl border border-brand-line border-l-4 bg-slate-50/50 p-4 {{ $border[$h['status']] ?? 'border-l-slate-300' }} {{ $canOpen ? 'transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md' : '' }}">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                     <div class="min-w-0">
-                        <b class="block text-[15px] text-brand-ink">{{ $project->name }}</b>
-                        <span class="text-xs text-brand-muted">{{ $project->code }} · {{ $project->client->name }}</span>
+                        <b class="block text-[15px] text-brand-ink">{{ $project->code }} {{ $project->name }}</b>
+                        <span class="text-xs text-brand-muted">{{ $project->client->name }}</span>
                     </div>
                     <x-pill :status="$h['status']" />
                 </div>

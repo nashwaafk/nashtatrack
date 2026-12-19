@@ -135,13 +135,15 @@ class ReportController extends Controller
 
     private function projectReport(array $f): array
     {
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Project> $projects */
+    
         $projects = Project::with('client', 'tasks')
             ->when($f['project_id'], fn ($q) => $q->whereKey($f['project_id']))
             ->orderBy('code')->get();
 
         $header = ['Kode', 'Proyek', 'Klien', 'Progres (%)', 'Waktu berjalan (%)', 'Kesehatan', 'Alasan',
             'Tenggat', 'Status jadwal', 'Hari terlambat'];
-        $rows = $projects->map(function ($p) {
+            $rows = $projects->map(function (Project $p) {
             $h = $p->healthInfo();
             $s = $p->scheduleInfo();
 

@@ -17,19 +17,17 @@ class UserController extends Controller
     {
         $q = trim((string) $request->query('q'));
         $role = $request->query('role', 'Semua');
-        $sort = $request->query('sort', 'name');
 
         $users = User::query()
             ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
                 ->where('name', 'like', "%{$q}%")->orWhere('nik', 'like', "%{$q}%")
                 ->orWhere('username', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")))
             ->when($role !== 'Semua', fn ($query) => $query->where('role', $role))
-            ->when($sort === 'nik', fn ($query) => $query->orderBy('nik'))
-            ->when($sort === 'joined', fn ($query) => $query->orderByDesc('joined_at'))
+    
             ->orderBy('name')
             ->paginate(10)->withQueryString();
 
-        return view('admin.users.index', compact('users', 'q', 'role', 'sort'));
+        return view('admin.users.index', compact('users', 'q', 'role'));
     }
 
     public function create(): View

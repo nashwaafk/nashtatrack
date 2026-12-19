@@ -6,9 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property \Illuminate\Support\Carbon $start_date
+ * @property \Illuminate\Support\Carbon $end_date
+ */
 class Project extends Model
 {
     public const STATUSES = ['Direncanakan', 'Berjalan', 'Ditunda', 'Selesai'];
+    
+    /** Nama status yang tampil di layar (nilai di database tetap) */
+    public const LABELS = ['Direncanakan' => 'Belum mulai', 'Berjalan' => 'Berjalan', 'Ditunda' => 'Ditunda', 'Selesai' => 'Selesai'];
 
     protected $fillable = [
         'code', 'name', 'client_id', 'pm_id', 'start_date', 'end_date',
@@ -26,6 +33,35 @@ class Project extends Model
 
     /* ---------- Relasi ---------- */
 
+    public function statusLabel(): string
+    {
+        return self::LABELS[$this->status] ?? $this->status;
+    }
+
+    /**
+     * Status proyek mengikuti tugasnya (dipanggil otomatis setiap tugas disimpan/dihapus):
+     * - semua tugas Terverifikasi            → Selesai
+     * - ada tugas yang sudah mulai dikerjakan → Berjalan
+     * - belum ada tugas / semua masih Ditugaskan → Belum mulai (Direncanakan)
+     * Proyek berstatus Ditunda tidak diubah otomatis.
+     */
+    public function syncStatusFromTasks(): void
+    {
+        if ($this->status === 'Ditunda') {
+            return;
+        }
+
+        $statuses = $this->tasks()->pluck('status');
+        $new = match (true) {
+            $statuses->isNotEmpty() && $statuses->every(fn ($s) => $s === Task::VERIFIED) => 'Selesai',
+            $statuses->contains(fn ($s) => $s !== Task::ASSIGNED) => 'Berjalan',
+            default => 'Direncanakan',
+        };
+
+        if ($new !== $this->status) {
+            $this->update(['status' => $new]);
+        }
+    }
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);

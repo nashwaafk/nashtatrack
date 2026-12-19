@@ -15,11 +15,6 @@
                 <option value="{{ $key }}" @selected($role === $key)>{{ $label }}</option>
             @endforeach
         </select>
-        <select class="input" name="sort" onchange="this.form.submit()">
-            @foreach (['name' => 'Nama A–Z', 'nik' => 'NIK', 'joined' => 'Bergabung terbaru'] as $key => $label)
-                <option value="{{ $key }}" @selected($sort === $key)>Urutkan: {{ $label }}</option>
-            @endforeach
-        </select>
         <button class="btn btn-soft justify-center">Cari</button>
     </form>
 

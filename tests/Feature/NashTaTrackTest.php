@@ -64,6 +64,8 @@ class NashTaTrackTest extends TestCase
     {
         \Illuminate\Support\Facades\Storage::fake('public');
         $user = $this->as('engineer@nashtatrack.demo');
+        
+        /** @var \App\Models\Task $task */
         $task = $user->tasks()->where('status', 'Dalam Proses')->whereNull('issue')->first();
 
         $this->put("/engineer/tasks/{$task->id}", [
@@ -114,7 +116,8 @@ class NashTaTrackTest extends TestCase
 
     public function test_proyek_direncanakan_otomatis_berjalan_saat_tugas_mulai_dikerjakan(): void
     {
-        $project = \App\Models\Project::first();
+        $project = Project::first();
+        $project->tasks()->delete();                       // proyek baru: belum ada tugas
         $project->update(['status' => 'Direncanakan']);
         $engineer = User::where('role', 'engineer')->first();
         $task = $project->tasks()->create(['assignee_id' => $engineer->id, 'name' => 'Tugas baru uji status',
@@ -143,7 +146,41 @@ class NashTaTrackTest extends TestCase
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('timesheet_lines'));
 
         $this->as('engineer@nashtatrack.demo');
-        $this->get('/engineer/timesheets')->assertNotFound();
+                $this->get('/engineer/timesheets')->assertNotFound();
         $this->get('/dashboard')->assertOk()->assertDontSee('Laporan Harian');
+    }
+
+    public function test_proyek_otomatis_selesai_saat_semua_tugas_terverifikasi(): void
+    {
+        $project = Project::first();
+        $project->tasks()->update(['status' => \App\Models\Task::VERIFIED, 'progress' => 100]);
+        
+        /** @var \App\Models\Task $last */
+        $last = $project->tasks()->first();
+        $last->update(['status' => \App\Models\Task::WAITING]);
+        $this->assertSame('Berjalan', $project->fresh()->status);
+
+        $last->update(['status' => \App\Models\Task::VERIFIED]);   // tugas terakhir diverifikasi PM
+
+        $this->assertSame('Selesai', $project->fresh()->status);
+        $this->assertSame('Selesai', $project->fresh()->statusLabel());
+    }
+    public function test_admin_hapus_absensi_dan_engineer_dapat_notifikasi_absen_ulang(): void
+    {
+        $engineer = User::where('email', 'engineer@nashtatrack.demo')->first();
+        $attendance = $engineer->attendances()->whereDate('date', today())->first()
+            ?? $engineer->attendances()->create(['date' => today(), 'check_in' => '08:10', 'status' => 'Hadir', 'location' => 'Uji']);
+
+        $this->as('admin.hr@nashtatrack.demo');
+        $this->delete("/admin/attendance/{$attendance->id}", ['reason' => 'Lokasi absensi tidak sesuai'])->assertRedirect();
+        $this->assertDatabaseMissing('attendances', ['id' => $attendance->id]);
+        $this->assertCount(1, $engineer->fresh()->unreadNotifications);
+
+        $this->as('engineer@nashtatrack.demo');
+        $this->get('/dashboard')->assertOk()->assertSee('dihapus oleh Admin/HR')->assertSee('Absen ulang');
+
+        $notice = $engineer->fresh()->unreadNotifications->first();
+        $this->post("/engineer/notifications/{$notice->id}/read")->assertRedirect('/engineer/attendance');
+        $this->assertCount(0, $engineer->fresh()->unreadNotifications);
     }
 }

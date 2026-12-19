@@ -17,7 +17,6 @@ class ProjectController extends Controller
     {
         $q = trim((string) $request->query('q'));
         $status = $request->query('status', 'Semua');
-        $sort = $request->query('sort', 'due');
 
         $projects = Project::with('client', 'tasks')
             ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
@@ -25,18 +24,10 @@ class ProjectController extends Controller
                 ->orWhere('name', 'like', "%{$q}%")
                 ->orWhereHas('client', fn ($c) => $c->where('name', 'like', "%{$q}%"))))
             ->when($status !== 'Semua', fn ($query) => $query->where('status', $status))
+            ->orderBy('code')   // urut sesuai ID proyek: PRJ-001, PRJ-002, ...
             ->get();
 
-        // Urutan berdasarkan nilai hasil perhitungan dilakukan di collection
-        $projects = match ($sort) {
-            'health' => $projects->sortBy(fn ($p) => ['Kritis' => 0, 'Perlu perhatian' => 1, 'Sehat' => 2, 'Belum mulai' => 3, 'Selesai' => 4][$p->healthInfo()['status']]),
-            'progress' => $projects->sortByDesc(fn ($p) => $p->progress()),
-            'contract' => $projects->sortByDesc('contract_value'),
-            'name' => $projects->sortBy('name'),
-            default => $projects->sortBy('end_date'),
-        };
-
-        return view('pm.projects.index', compact('projects', 'q', 'status', 'sort'));
+        return view('pm.projects.index', compact('projects', 'q', 'status'));
     }
 
     public function create(): View

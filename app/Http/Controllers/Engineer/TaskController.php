@@ -16,7 +16,6 @@ class TaskController extends Controller
     {
         $q = trim((string) $request->query('q'));
         $status = $request->query('status', 'Semua');
-        $sort = $request->query('sort', 'due');
 
         $tasks = Task::with('project')
             ->where('assignee_id', $request->user()->id)
@@ -24,12 +23,10 @@ class TaskController extends Controller
                 ->where('name', 'like', "%{$q}%")
                 ->orWhereHas('project', fn ($p) => $p->where('name', 'like', "%{$q}%"))))
             ->when($status !== 'Semua', fn ($query) => $query->where('status', $status))
-            ->when($sort === 'progress', fn ($query) => $query->orderByDesc('progress'))
-            ->when($sort === 'name', fn ($query) => $query->orderBy('name'))
             ->orderBy('due_date')
             ->get();
 
-        return view('engineer.tasks.index', compact('tasks', 'q', 'status', 'sort'));
+        return view('engineer.tasks.index', compact('tasks', 'q', 'status'));
     }
 
     public function edit(Request $request, Task $task): View

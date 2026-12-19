@@ -5,6 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property \Illuminate\Support\Carbon $due_date
+ * @property \Illuminate\Support\Carbon|null $last_activity_at
+ */
 class Task extends Model
 {
     public const ASSIGNED = 'Ditugaskan';
@@ -30,16 +34,13 @@ class Task extends Model
     }
 
     /**
-     * Proyek "Direncanakan" otomatis menjadi "Berjalan" begitu salah satu tugasnya
-     * mulai dikerjakan (status tugas bukan lagi Ditugaskan).
+     * Status proyek otomatis mengikuti tugasnya:
+     * Belum mulai → Berjalan (ada tugas dikerjakan) → Selesai (semua tugas terverifikasi).
      */
     protected static function booted(): void
     {
-        static::saved(function (Task $task) {
-            if ($task->status !== self::ASSIGNED && $task->project?->status === 'Direncanakan') {
-                $task->project->update(['status' => 'Berjalan']);
-            }
-        });
+        static::saved(fn (Task $task) => $task->project?->syncStatusFromTasks());
+        static::deleted(fn (Task $task) => $task->project?->syncStatusFromTasks());
     }
 
     public function project(): BelongsTo

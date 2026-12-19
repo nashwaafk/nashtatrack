@@ -30,11 +30,11 @@
 
         <label class="mt-4 flex items-center gap-2 text-sm font-semibold">
             <input type="checkbox" name="has_issue" value="1" id="has_issue" class="accent-brand-teal" @checked(old('has_issue', $task->issue ? 1 : 0)) @disabled($locked)>
-            Ada kendala pekerjaan
+            Catatan
         </label>
         <div id="issue-box" class="mt-3 grid gap-3 md:grid-cols-[1fr_180px]">
             <div>
-                <label class="label" for="issue">Deskripsi kendala</label>
+                <label class="label" for="issue">Deskripsi </label>
                 <textarea id="issue" name="issue" rows="2" class="input">{{ old('issue', $task->issue) }}</textarea>
                 @error('issue') <p class="error">{{ $message }}</p> @enderror
             </div>
