@@ -183,4 +183,13 @@ class NashTaTrackTest extends TestCase
         $this->post("/engineer/notifications/{$notice->id}/read")->assertRedirect('/engineer/attendance');
         $this->assertCount(0, $engineer->fresh()->unreadNotifications);
     }
+
+    public function test_owner_melihat_top_5_kehadiran(): void
+    {
+        $this->as('owner@nashtatrack.demo');
+        $this->get('/owner/productivity')->assertOk()
+            ->assertSee('Top 5 Karyawan Produktif')
+            ->assertSee('Data Kehadiran Karyawan')
+            ->assertViewHas('top', fn ($top) => $top->count() <= 5);
+    }
 }

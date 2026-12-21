@@ -123,7 +123,7 @@ class Project extends Model
         [$status, $reason] = match (true) {
             $this->status === 'Selesai' => ['Selesai', 'Proyek sudah selesai'],
             $this->status === 'Direncanakan' => ['Belum mulai', 'Status berubah otomatis menjadi Berjalan saat Engineer mulai mengerjakan tugas'],
-            $elapsed < 10 && $late === 0 => ['Belum mulai', 'Proyek baru dimulai'],
+            $elapsed < 10 && $late === 0 => ['Sehat', "Proyek baru dimulai, progres {$progress}%"],
             $late > 0 && $progress < 100 => ['Kritis', "Lewat tenggat {$late} hari, progres baru {$progress}%"],
             $gap < -15 => ['Kritis', 'Progres tertinggal '.abs($gap).' poin dari waktu berjalan'],
             $gap < 0 => ['Perlu perhatian', 'Progres tertinggal '.abs($gap).' poin dari waktu berjalan'],

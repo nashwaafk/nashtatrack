@@ -24,8 +24,13 @@ class ProductivityController extends Controller
         $engineers = User::engineers()->orderBy('name')->get();
         $rows = $engineers->map(fn (User $u) => ['user' => $u] + $this->metrics($u, $from, $to));
 
+        // Top 5 karyawan paling rajin: % kehadiran tertinggi (seri → tepat waktu terbanyak → nama)
+        $top = $rows->sortBy([['attendancePct', 'desc'], ['onTime', 'desc'], [fn ($a, $b) => strcmp($a['user']->name, $b['user']->name)]])
+            ->take(5)->values();
+
         return view('owner.productivity.index', [
-            'rows' => $rows, 'period' => $period, 'periods' => $this->periods(), 'from' => $from, 'to' => $to,
+            'rows' => $rows, 'top' => $top, 'workDays' => $this->workDays($from, $to),
+            'period' => $period, 'periods' => $this->periods(), 'from' => $from, 'to' => $to,
         ]);
     }
 
@@ -41,7 +46,7 @@ class ProductivityController extends Controller
             'tasks' => $user->tasks()->with('project')->orderBy('due_date')->get(),
             'attendances' => $user->attendances()
                 ->whereBetween('date', [$from->toDateString(), $to->toDateString()])->orderByDesc('date')->get(),
-            'periodLabel' => bulan($period),
+            'periodLabel' => $this->monthLabel($period),
             'period' => $period,
         ]);
     }
@@ -62,7 +67,15 @@ class ProductivityController extends Controller
             'late' => $tasks->filter->isOverdue()->count(),
             'present' => $present->count(),                                                        // hari hadir (check-in)
             'onTime' => $present->filter(fn ($a) => substr($a->check_in, 0, 5) <= config('nashtatrack.work_start'))->count(),
+            'attendancePct' => ($days = $this->workDays($from, $to))
+                ? min(100, (int) round($present->count() / $days * 100)) : 0,               // hadir ÷ hari kerja
         ];
+    }
+
+    /** Jumlah hari kerja (Senin–Jumat) dalam periode */
+    private function workDays(Carbon $from, Carbon $to): int
+    {
+        return $from->lte($to) ? (int) $from->diffInWeekdays($to->copy()->addDay()) : 0;
     }
 
     /** Daftar 12 bulan terakhir: ['2026-12' => 'Desember 2026', ...] */
@@ -74,8 +87,14 @@ class ProductivityController extends Controller
             ->mapWithKeys(function (int $i) use ($first) {
                 $key = $first->copy()->subMonthsNoOverflow($i)->format('Y-m');
 
-                return [$key => bulan($key)];
+                return [$key => $this->monthLabel($key)];
             })->all();
+    }
+
+    /** Nama bulan Bahasa Indonesia, contoh: "Desember 2026" */
+    private function monthLabel(string $period): string
+    {
+        return Carbon::parse($period.'-01')->locale('id')->translatedFormat('F Y');
     }
 
     /** Bulan dari URL (?period=2026-12); selain 12 bulan di daftar → bulan ini */
