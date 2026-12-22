@@ -8,7 +8,17 @@ use App\Models\Task;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-/** API Tugas — GET /api/tasks dan GET /api/tasks/{id}. Engineer hanya bisa melihat tugasnya sendiri. */
+/**
+ * Controller API Tugas.
+ *
+ * Menyediakan endpoint JSON untuk mengambil data tugas beserta relasi
+ * proyek dan penanggung jawabnya (assignee):
+ * 1. Filter data → pencarian kata kunci (q), status tugas, project_id, per_page
+ * 2. Hak akses   → Engineer hanya bisa melihat tugas miliknya sendiri
+ *
+ * Route : GET /api/tasks       → index() : daftar tugas + paginasi
+ *         GET /api/tasks/{id}  → show()  : detail satu tugas + proyek & assignee
+ */
 class TaskApiController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
