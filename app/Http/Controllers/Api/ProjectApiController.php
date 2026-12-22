@@ -8,7 +8,17 @@ use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-/** API Proyek — GET /api/projects dan GET /api/projects/{id} */
+/**
+ * Controller API Proyek.
+ *
+ * Menyediakan endpoint JSON untuk mengambil data proyek beserta relasi
+ * klien, PM, dan daftar tugasnya:
+ * 1. Filter data → pencarian kata kunci (q), status proyek, client_id, per_page
+ * 2. Relasi data → client, pm, tasks (beserta assignee pada detail proyek)
+ *
+ * Route : GET /api/projects       → index() : daftar proyek + paginasi
+ *         GET /api/projects/{id}  → show()  : detail satu proyek + tugas & assignee
+ */
 class ProjectApiController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
