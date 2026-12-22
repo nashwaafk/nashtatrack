@@ -11,6 +11,19 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
+/**
+ * Controller Admin Kehadiran (Absensi).
+ *
+ * Menyediakan halaman manajemen kehadiran bagi Admin untuk memantau
+ * absensi harian Engineer aktif serta menghapus data absensi yang tidak valid:
+ * 1. Filter data        → date (maks. hari ini), department (default: Semua)
+ * 2. Pemetaan status    → Terkoreksi, Hadir, Perlu koreksi, atau Belum absen
+ * 3. Hapus & notifikasi → Menghapus record absensi dengan alasan wajib (maks. 200 karakter),
+ *                         lalu mengirim notifikasi ke Engineer terkait untuk absen ulang
+ *
+ * Route : GET    /admin/attendance              → index()   : daftar kehadiran harian Engineer
+ *         DELETE /admin/attendance/{attendance} → destroy() : hapus absensi + kirim notifikasi
+ */
 class AttendanceController extends Controller
 {
     public function index(Request $request): View
@@ -48,7 +61,6 @@ class AttendanceController extends Controller
         ]);
     }
 
-    
     /** Hapus absensi (mis. lokasi tidak sesuai) + kirim notifikasi ke Engineer untuk absen ulang */
     public function destroy(Request $request, Attendance $attendance): RedirectResponse
     {
