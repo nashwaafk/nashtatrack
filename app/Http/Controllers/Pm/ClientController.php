@@ -9,7 +9,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** CRUD master data Klien (fitur wajib 03) */
+/**
+ * Controller CRUD master data Klien (fitur wajib 03) — khusus peran Project Manager.
+ *
+ * Route (Route::resource 'clients', tanpa show) dengan prefix /pm:
+ *   GET    /pm/clients              → index()   : daftar klien + cari & filter
+ *   GET    /pm/clients/create       → create()  : form tambah klien
+ *   POST   /pm/clients              → store()   : simpan klien baru        (Create)
+ *   GET    /pm/clients/{id}/edit    → edit()    : form ubah klien
+ *   PUT    /pm/clients/{id}         → update()  : simpan perubahan         (Update)
+ *   DELETE /pm/clients/{id}         → destroy() : hapus klien              (Delete)
+ */
 class ClientController extends Controller
 {
     public function index(Request $request): View
