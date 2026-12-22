@@ -20,7 +20,12 @@ use Illuminate\View\View;
  *   DELETE /engineer/attendance/today           → reset()      : hapus absensi hari ini (uji coba / demo)
  *   POST   /engineer/notifications/{id}/read    → readNotice() : tandai notifikasi absensi dihapus sudah dibaca
  */
+
 class AttendanceController extends Controller
+/**
+     * READ — Menampilkan halaman absensi:
+     * status absensi hari ini + 10 riwayat absensi terakhir milik engineer yang login.
+     */
 {
     public function index(Request $request): View
     {
