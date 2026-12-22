@@ -20,18 +20,17 @@ use Illuminate\View\View;
  *   DELETE /engineer/attendance/today           → reset()      : hapus absensi hari ini (uji coba / demo)
  *   POST   /engineer/notifications/{id}/read    → readNotice() : tandai notifikasi absensi dihapus sudah dibaca
  */
-
 class AttendanceController extends Controller
-/**
+{
+    /**
      * READ — Menampilkan halaman absensi:
      * status absensi hari ini + 10 riwayat absensi terakhir milik engineer yang login.
      */
-{
     public function index(Request $request): View
     {
         return view('engineer.attendance.index', [
-            'today' => $request->user()->attendances()->whereDate('date', today())->first(),
-            'history' => $request->user()->attendances()->orderByDesc('date')->take(10)->get(),
+            'today' => $request->user()->attendances()->whereDate('date', today())->first(),          // absensi hari ini (null jika belum)
+            'history' => $request->user()->attendances()->orderByDesc('date')->take(10)->get(),       // 10 riwayat terbaru
         ]);
     }
 
@@ -69,7 +68,7 @@ class AttendanceController extends Controller
         return back()->with('success', 'Check-in tercatat pukul '.now()->format('H:i').' di '.Str::limit($address, 60).'.');
     }
 
-/**
+    /**
      * UPDATE — Check-out: melengkapi absensi hari ini dengan jam pulang dan lokasi GPS.
      */
     public function checkOut(Request $request): RedirectResponse
@@ -100,7 +99,7 @@ class AttendanceController extends Controller
         return back()->with('success', 'Check-out tercatat pukul '.now()->format('H:i').' di '.Str::limit($address, 60).'.');
     }
 
-   /**
+    /**
      * Tandai notifikasi "absensi dihapus" (dikirim Admin/HR) sudah dibaca,
      * lalu arahkan engineer ke halaman yang sesuai.
      */
@@ -115,7 +114,7 @@ class AttendanceController extends Controller
             : redirect()->route('engineer.corrections.index');   // tanggal lalu → ajukan koreksi
     }
 
-   /**
+    /**
      * Reset absensi hari ini agar bisa absen ulang (uji coba / demo).
      * Hanya menghapus absensi hari ini milik engineer yang login.
      */
@@ -130,19 +129,26 @@ class AttendanceController extends Controller
 
     /* ---------------- helper ---------------- */
 
+    /**
+     * Validasi data lokasi yang dikirim browser saat check-in / check-out.
+     * Latitude & longitude wajib ada; jika izin lokasi ditolak, muncul pesan agar pengguna mengizinkan GPS.
+     */
     private function validatePoint(Request $request): array
     {
         return $request->validate([
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'accuracy' => ['nullable', 'numeric', 'min:0'],
-            'address' => ['nullable', 'string', 'max:255'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],     // garis lintang
+            'longitude' => ['required', 'numeric', 'between:-180,180'],  // garis bujur
+            'accuracy' => ['nullable', 'numeric', 'min:0'],              // akurasi GPS (meter), boleh kosong
+            'address' => ['nullable', 'string', 'max:255'],              // alamat hasil OpenStreetMap, boleh kosong
         ], [
             'latitude.required' => 'Lokasi belum tersedia. Izinkan akses lokasi di browser lalu coba lagi.',
         ]);
     }
 
-    /** Alamat dari browser; jika kosong, simpan koordinatnya */
+    /**
+     * Alamat dari browser; jika kosong (misalnya OpenStreetMap tidak merespons),
+     * simpan koordinatnya saja, contoh: "-6.24512, 106.84731".
+     */
     private function address(array $data): string
     {
         $address = trim((string) ($data['address'] ?? ''));
