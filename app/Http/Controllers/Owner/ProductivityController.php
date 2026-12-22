@@ -9,7 +9,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
-/** Produktivitas Engineer berbasis data tugas & kehadiran */
+/**
+ * Controller halaman Produktivitas Karyawan (khusus peran Owner).
+ *
+ * Menghitung indikator produktivitas setiap Engineer per bulan dari dua sumber data:
+ * 1. Data tugas      → jumlah tugas, tugas terverifikasi, TCR, tugas lewat tenggat
+ * 2. Data kehadiran  → jumlah hari hadir, hadir tepat waktu, persentase kehadiran
+ *
+ * Route : GET /owner/productivity        → index() : daftar semua engineer + grafik Top 5
+ *         GET /owner/productivity/{user} → show()  : detail satu engineer
+ */
 class ProductivityController extends Controller
 {
     /** Jumlah bulan yang bisa dipilih di filter (bulan ini + 11 bulan sebelumnya) */
