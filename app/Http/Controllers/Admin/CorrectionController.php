@@ -4,67 +4,73 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
-use App\Models\AttendanceCorrection;
+use App\Models\User;
+use App\Notifications\AttendanceDeleted;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
-/** Verifikasi koreksi presensi: Menunggu → Disetujui | Ditolak */
-class CorrectionController extends Controller
+/**
+ * Controller Admin Kehadiran (Absensi).
+ *
+ * Menyediakan halaman manajemen kehadiran bagi Admin untuk memantau
+ * status absensi harian Engineer serta menghapus data absensi yang tidak valid:
+ * 1. Filter data       → date (maks. hari ini), department (default: Semua)
+ * 2. Pemetaan status   → Terkoreksi, Hadir, Perlu koreksi, atau Belum absen
+ * 3. Hapus & notifikasi → Menghapus record absensi dengan alasan wajib, lalu
+ *                        mengirim notifikasi ke Engineer terkait untuk absen ulang
+ *
+ * Route : GET    /admin/attendance              → index()   : daftar kehadiran harian Engineer
+ *         DELETE /admin/attendance/{attendance} → destroy() : hapus absensi + kirim notifikasi
+ */
+class AttendanceController extends Controller
 {
     public function index(Request $request): View
     {
-        $status = $request->query('status', 'Semua');
+        $request->validate(['date' => ['nullable', 'date', 'before_or_equal:today']]);
+        $date = Carbon::parse($request->query('date', today()->toDateString()));
+        $department = $request->query('department', 'Semua');
 
-        $corrections = AttendanceCorrection::with('user')
-            ->when($status !== 'Semua', fn ($q) => $q->where('status', $status))
-            ->latest()->paginate(10)->withQueryString();
+        $engineers = User::where('role', 'engineer')->where('status', 'Aktif');
+        $departments = (clone $engineers)->whereNotNull('department')
+            ->distinct()->orderBy('department')->pluck('department')->all();
 
-        return view('admin.corrections.index', compact('corrections', 'status'));
-    }
+        $users = $engineers
+            ->when($department !== 'Semua', fn ($q) => $q->where('department', $department))
+            ->orderBy('name')->get();
 
-    public function show(AttendanceCorrection $correction): View
-    {
-        $correction->load('user', 'reviewer');
-        $original = Attendance::where('user_id', $correction->user_id)->whereDate('date', $correction->date)->first();
+        $records = Attendance::query()->whereDate('date', $date)
+            ->whereIn('user_id', $users->pluck('id'))
+            ->get()->keyBy('user_id');
 
-        return view('admin.corrections.show', compact('correction', 'original'));
-    }
+        $rows = $users->map(function ($u) use ($records) {
+            $a = $records->get($u->id);
+            $status = match (true) {
+                $a?->status === 'Terkoreksi' => 'Terkoreksi',
+                (bool) $a?->check_in => 'Hadir',
+                (bool) $a?->check_out => 'Perlu koreksi',
+                default => 'Belum absen',
+            };
 
-    public function approve(Request $request, AttendanceCorrection $correction): RedirectResponse
-    {
-        if ($correction->status !== 'Menunggu') {
-            return back()->with('error', 'Pengajuan ini sudah diproses.');
-        }
-
-        DB::transaction(function () use ($request, $correction) {
-            $attendance = Attendance::where('user_id', $correction->user_id)->whereDate('date', $correction->date)->first()
-                ?? new Attendance(['user_id' => $correction->user_id, 'date' => $correction->date, 'location' => 'Koreksi HR']);
-
-            $attendance->fill([
-                'check_in' => $correction->after_in,
-                'check_out' => $correction->after_out,
-                'status' => 'Terkoreksi',
-            ])->save();
-
-            $correction->update(['status' => 'Disetujui', 'reviewed_by' => $request->user()->id]);
+            return ['user' => $u, 'attendance' => $a, 'status' => $status];
         });
 
-        return redirect()->route('admin.corrections.index')->with('success', 'Koreksi disetujui dan data kehadiran diperbarui.');
+        return view('admin.attendance.index', [
+            'rows' => $rows, 'date' => $date, 'department' => $department, 'departments' => $departments,
+        ]);
     }
 
-    public function reject(Request $request, AttendanceCorrection $correction): RedirectResponse
+    /** Hapus absensi (mis. lokasi tidak sesuai) + kirim notifikasi ke Engineer untuk absen ulang */
+    public function destroy(Request $request, Attendance $attendance): RedirectResponse
     {
-        $data = $request->validate(['note' => ['required', 'string', 'min:5', 'max:500']],
-            ['note.required' => 'Alasan penolakan wajib diisi.']);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:200']]);
+        $user = $attendance->user;
+        $date = $attendance->date->toDateString();
 
-        if ($correction->status !== 'Menunggu') {
-            return back()->with('error', 'Pengajuan ini sudah diproses.');
-        }
+        $attendance->delete();
+        $user->notify(new AttendanceDeleted($date, $data['reason'], $request->user()->name));
 
-        $correction->update(['status' => 'Ditolak', 'note' => $data['note'], 'reviewed_by' => $request->user()->id]);
-
-        return redirect()->route('admin.corrections.index')->with('success', 'Koreksi ditolak.');
+        return back()->with('success', "Absensi {$user->name} tanggal ".tgl($date).' dihapus. Engineer diminta absen ulang.');
     }
 }
