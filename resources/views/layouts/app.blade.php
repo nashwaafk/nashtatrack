@@ -38,29 +38,29 @@
 </div>
 @php
     $authUser = auth()->user();
-    $menus = [
+        $menus = [
         'engineer' => [
-            ['dashboard', 'My Workday', '⌂'],
-            ['engineer.tasks.index', 'Tugas Saya', '☷'],
-            ['engineer.attendance.index', 'Absensi', '◷'],
-            ['engineer.corrections.index', 'Koreksi Presensi', '✎'],
+            ['dashboard', 'My Workday', 'briefcase-business'],
+            ['engineer.tasks.index', 'Tugas Saya', 'list-checks'],
+            ['engineer.attendance.index', 'Absensi', 'map-pin'],
+            ['engineer.corrections.index', 'Koreksi Presensi', 'calendar-clock'],
         ],
         'pm' => [
-            ['dashboard', 'Project Overview', '▦'],
-            ['pm.projects.index', 'Proyek', '▣'],
-            ['pm.clients.index', 'Klien', '◩'],
-            ['pm.verification.index', 'Verifikasi Tugas', '✓'],
-            ['pm.reports.index', 'Rekap & Ekspor', '⇩'],
+            ['dashboard', 'Project Overview', 'layout-dashboard'],
+            ['pm.projects.index', 'Proyek', 'folder-kanban'],
+            ['pm.clients.index', 'Klien', 'building-2'],
+            ['pm.verification.index', 'Verifikasi Tugas', 'badge-check'],
+            ['pm.reports.index', 'Rekap & Ekspor', 'file-down'],
         ],
         'owner' => [
-            ['dashboard', 'Executive Dashboard', '▦'],
-            ['owner.productivity.index', 'Produktivitas', '◫'],
+            ['dashboard', 'Executive Dashboard', 'gauge'],
+            ['owner.productivity.index', 'Produktivitas', 'chart-column'],
         ],
         'admin' => [
-            ['dashboard', 'Admin Dashboard', '▦'],
-            ['admin.users.index', 'Akun Karyawan', '♙'],
-            ['admin.attendance.index', 'Kehadiran', '◷'],
-            ['admin.corrections.index', 'Koreksi Presensi', '✓'],
+            ['dashboard', 'Admin Dashboard', 'layout-dashboard'],
+            ['admin.users.index', 'Akun Karyawan', 'users'],
+            ['admin.attendance.index', 'Kehadiran', 'calendar-check'],
+            ['admin.corrections.index', 'Koreksi Presensi', 'clipboard-check'],
         ],
     ][$authUser->role];
 @endphp
@@ -106,7 +106,7 @@
             @foreach ($menus as [$route, $label, $icon])
                 @php $active = request()->routeIs($route) || ($route !== 'dashboard' && request()->routeIs(\Illuminate\Support\Str::beforeLast($route, '.').'.*')); @endphp
                 <a href="{{ route($route) }}" @class(['nav-link flex-col gap-0.5 px-1 py-1.5 text-center text-[10px] lg:flex-row lg:gap-3 lg:px-3 lg:py-2.5 lg:text-left lg:text-sm', 'active' => $active])>
-                    <span class="text-base lg:text-lg">{{ $icon }}</span>{{ $label }}
+                    <x-icon :name="$icon" class="h-5 w-5 shrink-0" />{{ $label }}
                 </a>
             @endforeach
         </nav>
