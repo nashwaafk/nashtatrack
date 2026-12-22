@@ -99,10 +99,14 @@ class AttendanceController extends Controller
 
         return back()->with('success', 'Check-out tercatat pukul '.now()->format('H:i').' di '.Str::limit($address, 60).'.');
     }
-    
-    /** Tandai notifikasi "absensi dihapus" sudah dibaca, lalu arahkan ke halaman yang sesuai */
+
+   /**
+     * Tandai notifikasi "absensi dihapus" (dikirim Admin/HR) sudah dibaca,
+     * lalu arahkan engineer ke halaman yang sesuai.
+     */
     public function readNotice(Request $request, string $id): RedirectResponse
     {
+        // Hanya notifikasi milik engineer yang login yang bisa dibuka (jika tidak ada → 404)
         $notice = $request->user()->unreadNotifications()->findOrFail($id);
         $notice->markAsRead();
 
