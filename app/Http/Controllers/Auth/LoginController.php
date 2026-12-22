@@ -10,9 +10,16 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Login hanya dengan email + kata sandi.
- * Peran TIDAK dipilih oleh pengguna, tetapi dibaca dari kolom `role` milik akun di database.
- * Setelah login, RoleMiddleware (alias `role`) yang menentukan halaman mana yang boleh dibuka.
+ * Controller Autentikasi (Login & Logout).
+ *
+ * Mengelola proses masuk dan keluar pengguna dengan email serta kata sandi:
+ * 1. Validasi & akses → hanya akun berstatus 'Aktif' yang diizinkan masuk
+ * 2. Penentuan peran  → dibaca dari kolom `role` di database, lalu diatur oleh
+ *                       RoleMiddleware (alias `role`) setelah login
+ *
+ * Route : GET /login   → show()   : menampilkan halaman form login
+ *         POST /login  → login()  : memproses autentikasi dan membuat sesi
+ *         POST /logout → logout() : mengakhiri sesi dan kembali ke halaman login
  */
 class LoginController extends Controller
 {
