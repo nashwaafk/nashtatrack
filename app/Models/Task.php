@@ -6,6 +6,26 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * Model Eloquent untuk Tugas proyek (alur status, progres, kendala, dan sinkronisasi status proyek).
+ *
+ * Konstanta status:
+ * - ASSIGNED    : 'Ditugaskan'
+ * - IN_PROGRESS : 'Dalam Proses'
+ * - WAITING     : 'Menunggu Verifikasi'
+ * - REVISION    : 'Revisi'
+ * - VERIFIED    : 'Terverifikasi'
+ * - STATUSES    : daftar lengkap kelima status tugas di atas
+ *
+ * Kolom yang dapat diisi ($fillable):
+ * - Relasi & deskripsi : project_id, assignee_id, name, description, due_date, last_activity_at
+ * - Progres & review   : progress, status, issue, urgency, evidence_path, review_note
+ *
+ * Lifecycle hook, relasi & helper method:
+ * -   booted()    → static    : memanggil syncStatusFromTasks() pada proyek saat tugas disimpan/dihapus
+ * -   project()   → BelongsTo : relasi ke model Project induk
+ * -   assignee()  → BelongsTo : relasi ke model User via assignee_id (penanggung jawab tugas)
+ * -   isOverdue() → bool      : cek apakah tugas belum Terverifikasi dan sudah melewati due_date
+ *
  * @property \Illuminate\Support\Carbon $due_date
  * @property \Illuminate\Support\Carbon|null $last_activity_at
  */
@@ -52,7 +72,6 @@ class Task extends Model
     {
         return $this->belongsTo(User::class, 'assignee_id');
     }
-
 
     public function isOverdue(): bool
     {
