@@ -8,7 +8,17 @@ use App\Models\Client;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-/** API Klien — GET /api/clients dan GET /api/clients/{id} */
+/**
+ * Controller API Klien.
+ *
+ * Menyediakan endpoint JSON untuk mengambil data klien beserta ringkasan
+ * proyek yang dimiliki:
+ * 1. Ringkasan data → jumlah proyek dan total nilai kontrak per klien
+ * 2. Filter data    → pencarian kata kunci (q), sektor (sector), per_page
+ *
+ * Route : GET /api/clients       → index() : daftar klien + paginasi
+ *         GET /api/clients/{id}  → show()  : detail satu klien + daftar proyeknya
+ */
 class ClientApiController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
