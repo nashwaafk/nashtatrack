@@ -35,25 +35,33 @@ class AttendanceController extends Controller
         ]);
     }
 
+    /**
+     * CREATE — Check-in: mencatat jam masuk dan lokasi GPS.
+     */
     public function checkIn(Request $request): RedirectResponse
     {
+        // 1. Pastikan koordinat GPS dikirim browser dan nilainya valid
         $data = $this->validatePoint($request);
 
+        // 2. Ambil absensi hari ini; jika belum ada, siapkan data baru untuk tanggal hari ini
         $attendance = $request->user()->attendances()->whereDate('date', today())->first()
             ?? $request->user()->attendances()->make(['date' => today()]);
 
+        // 3. Cegah check-in dua kali dalam sehari
         if ($attendance->check_in) {
             return back()->with('error', 'Anda sudah check-in hari ini.');
         }
 
+        // 4. Alamat lokasi dari OpenStreetMap (jika kosong → pakai koordinat)
         $address = $this->address($data);
 
+        // 5. Simpan jam masuk, status, koordinat, akurasi GPS, dan alamat
         $attendance->fill([
-            'check_in' => now()->format('H:i'),
+            'check_in' => now()->format('H:i'),                                            // jam server saat tombol ditekan
             'status' => 'Hadir',
             'in_lat' => $data['latitude'],
             'in_lng' => $data['longitude'],
-            'in_accuracy' => isset($data['accuracy']) ? (int) round($data['accuracy']) : null,
+            'in_accuracy' => isset($data['accuracy']) ? (int) round($data['accuracy']) : null,   // akurasi GPS dalam meter
             'in_address' => $address,
             'location' => Str::limit($address, 117),   // kolom lama, dipakai rekap Admin
         ])->save();
