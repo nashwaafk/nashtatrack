@@ -10,7 +10,23 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** CRUD master data Karyawan/Akun (fitur wajib 03) */
+/**
+ * Controller Admin Master Data Karyawan / Akun.
+ *
+ * Menyediakan manajemen CRUD data karyawan/akun (fitur wajib 03) dengan
+ * fitur pencarian, filter, validasi pembaruan kata sandi, dan proteksi hapus:
+ * 1. Pencarian & filter → q (nama, NIK, username, email), role (default: Semua) + paginasi 10/halaman
+ * 2. Pembaruan aman     → kata sandi tidak diubah jika kolom password dikosongkan saat update
+ * 3. Proteksi hapus     → mencegah hapus akun yang sedang dipakai atau yang masih memiliki riwayat tugas
+ *
+ * Route : GET    /admin/users              → index()   : daftar karyawan + pencarian, filter & paginasi
+ *         GET    /admin/users/create       → create()  : form tambah akun baru (nilai default engineer/Aktif)
+ *         POST   /admin/users              → store()   : simpan akun baru
+ *         GET    /admin/users/{user}       → show()    : detail akun + ringkasan jumlah tugas
+ *         GET    /admin/users/{user}/edit  → edit()    : form ubah data akun
+ *         PUT    /admin/users/{user}       → update()  : perbarui data akun
+ *         DELETE /admin/users/{user}       → destroy() : hapus akun (dengan validasi proteksi)
+ */
 class UserController extends Controller
 {
     public function index(Request $request): View
@@ -23,7 +39,6 @@ class UserController extends Controller
                 ->where('name', 'like', "%{$q}%")->orWhere('nik', 'like', "%{$q}%")
                 ->orWhere('username', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")))
             ->when($role !== 'Semua', fn ($query) => $query->where('role', $role))
-    
             ->orderBy('name')
             ->paginate(10)->withQueryString();
 
