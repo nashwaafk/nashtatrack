@@ -69,20 +69,26 @@ class AttendanceController extends Controller
         return back()->with('success', 'Check-in tercatat pukul '.now()->format('H:i').' di '.Str::limit($address, 60).'.');
     }
 
+/**
+     * UPDATE — Check-out: melengkapi absensi hari ini dengan jam pulang dan lokasi GPS.
+     */
     public function checkOut(Request $request): RedirectResponse
     {
         $data = $this->validatePoint($request);
         $attendance = $request->user()->attendances()->whereDate('date', today())->first();
 
+        // Check-out hanya boleh setelah check-in
         if (! $attendance?->check_in) {
             return back()->with('error', 'Lakukan check-in terlebih dahulu.');
         }
+        // Cegah check-out dua kali dalam sehari
         if ($attendance->check_out) {
             return back()->with('error', 'Anda sudah check-out hari ini.');
         }
 
         $address = $this->address($data);
 
+        // Simpan jam pulang + koordinat, akurasi, dan alamat lokasi pulang
         $attendance->update([
             'check_out' => now()->format('H:i'),
             'out_lat' => $data['latitude'],
@@ -93,7 +99,7 @@ class AttendanceController extends Controller
 
         return back()->with('success', 'Check-out tercatat pukul '.now()->format('H:i').' di '.Str::limit($address, 60).'.');
     }
-
+    
     /** Tandai notifikasi "absensi dihapus" sudah dibaca, lalu arahkan ke halaman yang sesuai */
     public function readNotice(Request $request, string $id): RedirectResponse
     {
