@@ -7,13 +7,36 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
+ * Model Eloquent untuk Proyek beserta sinkronisasi status, progres, jadwal, dan kesehatan proyek (fitur wajib 05).
+ *
+ * Konstanta & label:
+ * - STATUSES : ['Direncanakan', 'Berjalan', 'Ditunda', 'Selesai']
+ * - LABELS   : pemetaan nilai status DB ke label tampilan (Direncanakan → Belum mulai)
+ *
+ * Kolom yang dapat diisi ($fillable):
+ * - Identitas & relasi : code, name, client_id, pm_id, status, contract_value, notes
+ * - Rentang waktu     : start_date, end_date
+ *
+ * Relasi, sinkronisasi & helper method:
+ * -   statusLabel()         → string    : ambil label tampilan status proyek
+ * -   syncStatusFromTasks() → void      : sinkronkan status otomatis dari tugas (kecuali Ditunda)
+ * -   client()              → BelongsTo : relasi ke model Client
+ * -   pm()                  → BelongsTo : relasi ke model User via pm_id (Project Manager)
+ * -   tasks()               → HasMany   : relasi ke model Task
+ * -   progress()            → int       : rata-rata progres seluruh tugas proyek
+ * -   averageProgress()     → static    : hitung rata-rata progres dari koleksi tugas
+ * -   elapsedPct()          → int       : persentase waktu berjalan (0–100)
+ * -   healthInfo()          → array     : evaluasi kesehatan proyek (Selesai, Belum mulai, Kritis, Perlu perhatian, Sehat)
+ * -   scheduleInfo()        → array     : informasi keterlambatan (late), sisa hari (left), dan status jadwal (state)
+ * -   nextCode()            → static    : generate kode proyek otomatis berikutnya (PRJ-001, PRJ-002, ...)
+ *
  * @property \Illuminate\Support\Carbon $start_date
  * @property \Illuminate\Support\Carbon $end_date
  */
 class Project extends Model
 {
     public const STATUSES = ['Direncanakan', 'Berjalan', 'Ditunda', 'Selesai'];
-    
+
     /** Nama status yang tampil di layar (nilai di database tetap) */
     public const LABELS = ['Direncanakan' => 'Belum mulai', 'Berjalan' => 'Berjalan', 'Ditunda' => 'Ditunda', 'Selesai' => 'Selesai'];
 
@@ -62,6 +85,7 @@ class Project extends Model
             $this->update(['status' => $new]);
         }
     }
+
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
@@ -79,7 +103,7 @@ class Project extends Model
 
     /* =====================================================================
      | PERHITUNGAN OTOMATIS (fitur wajib 05)
-     * ===================================================================== */
+     ===================================================================== */
 
     /** Progres proyek = rata-rata progres semua tugasnya */
     public function progress(): int
@@ -105,8 +129,8 @@ class Project extends Model
 
     /**
      * KESEHATAN PROYEK — dicek berurutan, berhenti di aturan pertama yang cocok:
-     * ① Belum mulai  : status Direncanakan / waktu berjalan < 10%
-     * ② Kritis       : lewat tenggat & belum selesai, atau progres tertinggal > 15 poin dari waktu
+     * ① Belum mulai     : status Direncanakan / waktu berjalan kurang dari 10%
+     * ② Kritis          : lewat tenggat & belum selesai, atau progres tertinggal lebih dari 15 poin dari waktu
      * ③ Perlu perhatian : tertinggal 1–15 poin, ada tugas lewat tenggat, atau kendala urgensi Tinggi
      * ④ Sehat
      */
