@@ -10,7 +10,18 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** CRUD master data Proyek (fitur wajib 03) */
+/**
+ * Controller CRUD master data Proyek (fitur wajib 03) — khusus peran Project Manager.
+ *
+ * Route (Route::resource 'projects') dengan prefix /pm:
+ *   GET    /pm/projects              → index()   : daftar proyek + cari & filter status
+ *   GET    /pm/projects/create       → create()  : form tambah proyek
+ *   POST   /pm/projects              → store()   : simpan proyek baru          (Create)
+ *   GET    /pm/projects/{id}         → show()    : detail proyek + tugas       (Read)
+ *   GET    /pm/projects/{id}/edit    → edit()    : form ubah proyek
+ *   PUT    /pm/projects/{id}         → update()  : simpan perubahan            (Update)
+ *   DELETE /pm/projects/{id}         → destroy() : hapus proyek + tugasnya     (Delete)
+ */
 class ProjectController extends Controller
 {
     public function index(Request $request): View
