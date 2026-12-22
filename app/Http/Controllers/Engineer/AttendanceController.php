@@ -9,9 +9,16 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
- * Absensi Engineer dengan tracking lokasi GPS.
+ * Absensi Engineer dengan tracking lokasi GPS — khusus peran Engineer.
  * Koordinat diambil browser (Geolocation API), alamat dicari lewat OpenStreetMap,
  * lalu titiknya ditampilkan dengan peta Google Maps.
+ *
+ * Route dengan prefix /engineer:
+ *   GET    /engineer/attendance                 → index()      : halaman absensi + riwayat
+ *   POST   /engineer/attendance/check-in        → checkIn()    : simpan jam & lokasi masuk    (Create)
+ *   POST   /engineer/attendance/check-out       → checkOut()   : simpan jam & lokasi pulang   (Update)
+ *   DELETE /engineer/attendance/today           → reset()      : hapus absensi hari ini (uji coba / demo)
+ *   POST   /engineer/notifications/{id}/read    → readNotice() : tandai notifikasi absensi dihapus sudah dibaca
  */
 class AttendanceController extends Controller
 {
