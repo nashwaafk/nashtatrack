@@ -10,7 +10,15 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Laporan + export CSV/PDF (fitur wajib 06) */
+/**
+ * Controller Rekap & Ekspor Laporan (fitur wajib 06) — khusus peran Project Manager.
+ *
+ * Route dengan prefix /pm:
+ *   GET /pm/reports         → index()  : tampilkan laporan di halaman (sesuai filter)
+ *   GET /pm/reports/export  → export() : unduh laporan sebagai CSV (Excel) atau PDF
+ *
+ * Tersedia 3 jenis laporan (lihat TYPES): progres tugas, kehadiran tim, kesehatan & jadwal proyek.
+ */
 class ReportController extends Controller
 {
     public const TYPES = [
