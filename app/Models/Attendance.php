@@ -6,6 +6,23 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * Model Eloquent untuk data Absensi / Kehadiran karyawan beserta koordinat GPS check-in & check-out.
+ *
+ * Kolom yang dapat diisi ($fillable):
+ * - Identitas & waktu : user_id, date, check_in, check_out, location, status
+ * - Titik check-in    : in_lat, in_lng, in_accuracy, in_address
+ * - Titik check-out   : out_lat, out_lng, out_accuracy, out_address
+ *
+ * Relasi & helper method ($type: 'in' untuk check-in, 'out' untuk check-out):
+ * -   user()       → BelongsTo : relasi ke model User (pemilik absensi)
+ * -   hm()         → static    : ubah format "08:15:00" menjadi "08:15" (atau "—" jika kosong)
+ * -   hasPoint()   → bool      : cek apakah lat & lng tersedia
+ * -   mapsUrl()    → ?string   : URL pencarian Google Maps untuk membuka titik lokasi
+ * -   embedUrl()   → ?string   : URL embed Google Maps (<iframe>) tanpa API key
+ * -   placeLabel() → string    : label alamat utama (alamat asli → koordinat cadangan → location lama → "—")
+ * -   hasAddress() → bool      : pastikan alamat bukan string kosong atau sekadar format "lat,lng"
+ * -   shortPlace() → string    : ringkas alamat menjadi maksimal 3 segmen pertama untuk tampilan tabel
+ *
  * @property \Illuminate\Support\Carbon $date
  */
 class Attendance extends Model
