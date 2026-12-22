@@ -8,7 +8,17 @@ use App\Models\Attendance;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-/** API Kehadiran — GET /api/attendances dan GET /api/attendances/{id}. Engineer hanya bisa melihat miliknya sendiri. */
+/**
+ * Controller API Kehadiran (Absensi).
+ *
+ * Menyediakan endpoint JSON untuk mengambil data kehadiran karyawan
+ * dengan fitur filter, paginasi, dan pembatasan hak akses:
+ * 1. Filter data    → date, rentang tanggal (from - to), user_id, per_page
+ * 2. Hak akses      → Engineer hanya bisa melihat data miliknya sendiri
+ *
+ * Route : GET /api/attendances       → index() : daftar kehadiran + paginasi
+ *         GET /api/attendances/{id}  → show()  : detail satu data kehadiran
+ */
 class AttendanceApiController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
