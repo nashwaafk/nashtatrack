@@ -115,10 +115,13 @@ class AttendanceController extends Controller
             : redirect()->route('engineer.corrections.index');   // tanggal lalu → ajukan koreksi
     }
 
-    /** Reset absensi hari ini agar bisa absen ulang (uji coba / demo) */
+   /**
+     * Reset absensi hari ini agar bisa absen ulang (uji coba / demo).
+     * Hanya menghapus absensi hari ini milik engineer yang login.
+     */
     public function reset(Request $request): RedirectResponse
     {
-        $deleted = $request->user()->attendances()->whereDate('date', today())->delete();
+        $deleted = $request->user()->attendances()->whereDate('date', today())->delete();   // jumlah data yang terhapus
 
         return redirect()->route('engineer.attendance.index')->with('success', $deleted
             ? 'Absensi hari ini direset. Silakan check-in ulang.'
